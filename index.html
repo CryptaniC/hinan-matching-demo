@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>避難移送マッチング(デモ)</title>
+<style>
+:root{color-scheme:light;--k:#5b4aa0;--kd:#463784;--kl:#efecf8;--ink:#24213a;--sub:#6b6880}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.7 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif}
+header{background:var(--k);color:#fff;padding:28px 18px}
+header .in,main{max-width:980px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.2;margin:0 0 8px}
+header p{margin:0;opacity:.92}
+main{padding:22px 18px 60px}
+video{width:100%;border-radius:14px;background:#000;display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 28px;border-radius:14px;background:var(--k);color:#fff;font-weight:700;font-size:18px;text-decoration:none;margin:22px 0 8px}
+.btn:hover{background:var(--kd)}
+h2{font-size:20px;margin:34px 0 10px;color:var(--kd)}
+table{border-collapse:collapse;width:100%;max-width:560px}
+td,th{border-top:1px solid #e4e1ee;padding:8px 6px;text-align:left}
+th{color:var(--sub);font-size:14px}
+.note{color:var(--sub);font-size:14px}
+.box{background:var(--kl);border-radius:14px;padding:14px 18px}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>避難移送マッチング</h1><p>個別避難計画の発動時に、移送サポーター・福祉車両・要支援者・福祉避難所を中学校区ごとに組み合わせるシステムのデモです。</p></div></header>
+<main>
+<h2 style="margin-top:6px">使い方の動画(約4分)</h2>
+<video src="usage.mp4" controls preload="metadata" playsinline></video>
+<a class="btn" href="app.html">デモを開く</a>
+<p class="note">パソコン・タブレット・スマホのブラウザで、そのまま開けます。</p>
+<h2>試すときのID</h2>
+<table>
+<tr><th>画面</th><th>ID</th><th>パスワード</th></tr>
+<tr><td>管理画面(包括ケア推進課)</td><td>K001</td><td>1234</td></tr>
+<tr><td>移送サポーター</td><td>T001〜T050</td><td>1234</td></tr>
+<tr><td>避難生活サポーター</td><td>L001〜L040</td><td>1234</td></tr>
+<tr><td>ケアマネジャー・相談支援専門員</td><td>C001〜C010</td><td>1234</td></tr>
+</table>
+<h2>はじめ方</h2>
+<div class="box">
+<p style="margin-top:0">1. K001 で入り、「架空の名簿を作る」を押します。</p>
+<p>2. 「訓練を始める」→ 返事の画面で「返事がない人に自動で返事させる」→「マッチングする」と進めます。</p>
+<p style="margin-bottom:0">3. ログアウトして T001 などで入り直すと、サポーターのスマホ画面になります。</p>
+</div>
+<p class="note">このデモでは、入力した内容はその端末のブラウザの中だけに保存されます。端末どうしでデータはつながりません。1台の端末でIDを切り替えて試してください。</p>
+</main>
+</body>
+</html>
