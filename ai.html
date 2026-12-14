@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>避難移送マッチング(AI見直し版)</title>
+<meta name="claude:search" content="個別避難計画の発動時に、移送サポーター・福祉車両・要支援者・福祉避難所を中学校区ごとに組み合わせる。IDで管理画面とサポーター画面を出し分け、出務の返事、運行の指示、乗せた・届けた・不在の記録、訓練の時間計測ができる。要支援者ごとの個別避難計画(災害時ケアプラン)の一覧・編集・版の履歴・印刷もでき、担当者だけが見られる。">
+<style>
+:root{color-scheme:light;
+  --kikyo:#5b4aa0; --kikyo-d:#463784; --kikyo-l:#efecf8; --kikyo-m:#d9d3ef;
+  --ink:#24213a; --sub:#6b6880; --line:#e4e1ee; --bg:#faf9fd; --white:#fff;
+  --ok:#2f7d68; --ok-l:#e3f3ee; --warn:#b7791f; --warn-l:#fbf1dd; --bad:#c0392b; --bad-l:#fbe7e4;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--kikyo)}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px 110px}
+header.top{position:sticky;top:0;z-index:5;background:var(--kikyo);color:#fff;padding:10px 14px calc(10px);display:flex;align-items:center;gap:10px}
+header.top .t{font-weight:700;font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top .who{font-size:13px;opacity:.9;white-space:nowrap}
+header.top button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.flower{width:24px;height:24px;flex:none}
+.banner{margin:12px 0 0;padding:10px 14px;border-radius:var(--r);font-weight:700;display:flex;align-items:center;gap:8px}
+.banner.real{background:var(--bad-l);color:var(--bad)}
+.banner.drill{background:var(--warn-l);color:#8a5a12}
+.banner.calm{background:var(--kikyo-l);color:var(--kikyo-d)}
+h2{font-size:18px;margin:22px 0 10px}
+h3{font-size:16px;margin:0 0 6px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0}
+.card.hl{border-color:var(--kikyo);box-shadow:0 0 0 2px var(--kikyo-l)}
+.card.bad{border-color:#e9b7b0;background:#fffafa}
+.muted{color:var(--sub);font-size:14px}
+.small{font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:12px 16px;min-height:48px;font-weight:700;cursor:pointer;background:var(--kikyo);color:#fff;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn.alt{background:var(--kikyo-l);color:var(--kikyo-d)}
+.btn.ok{background:var(--ok)}
+.btn.bad{background:var(--bad)}
+.btn.ghost{background:transparent;color:var(--kikyo);border:1.5px solid var(--kikyo-m)}
+.btn.sm{min-height:38px;padding:7px 12px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.wide{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.two>*{flex:1 1 0}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--kikyo-l);color:var(--kikyo-d);white-space:nowrap}
+.chip.ok{background:var(--ok-l);color:var(--ok)}
+.chip.warn{background:var(--warn-l);color:#8a5a12}
+.chip.bad{background:var(--bad-l);color:var(--bad)}
+.chip.gray{background:#efeff3;color:#5d5b6a}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+.stat b{display:block;font-size:22px;line-height:1.2;color:var(--kikyo-d)}
+.stat span{font-size:12px;color:var(--sub)}
+.stat.bad b{color:var(--bad)}
+.bar{height:10px;background:var(--kikyo-l);border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.list{background:var(--white);border:1px solid var(--line);border-radius:var(--r);margin:10px 0;overflow:hidden}
+.li{display:flex;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.li .main{flex:1;min-width:0}
+.li .name{font-weight:700}
+.li.click{cursor:pointer}
+.li.click:active{background:var(--kikyo-l)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--white);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{display:flex;max-width:640px;width:100%}
+nav.tabs button{flex:1;border:0;background:none;padding:8px 2px 9px;font-size:12px;color:var(--sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--kikyo);font-weight:700}
+.seg{display:flex;background:var(--kikyo-l);border-radius:12px;padding:3px;gap:3px;margin:10px 0;overflow-x:auto}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 8px;font-size:14px;color:var(--kikyo-d);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--white);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+label.f{display:block;margin:12px 0 4px;font-size:14px;font-weight:700}
+input.in,select.in,textarea.in{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;min-height:46px}
+input.in:focus,select.in:focus,textarea.in:focus{outline:none;border-color:var(--kikyo)}
+.checks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.checks label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:10px;padding:8px;font-size:14px;cursor:pointer;background:#fff}
+.checks label.on{border-color:var(--kikyo);background:var(--kikyo-l)}
+.checks input{accent-color:var(--kikyo)}
+.stop{display:flex;gap:12px;padding:12px 0;border-top:1px dashed var(--line)}
+.stop:first-child{border-top:0}
+.stop .tm{width:48px;flex:none;font-weight:700;color:var(--kikyo-d);font-variant-numeric:tabular-nums}
+.stop .bd{flex:1;min-width:0}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle}
+.big{font-size:22px;font-weight:700;line-height:1.35}
+.timer{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--kikyo-d);line-height:1.1}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(36,33,58,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet .pane{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet .pane h3{font-size:18px;margin-bottom:4px}
+.plan{background:var(--kikyo-l);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px}
+.plan dt{font-weight:700;color:var(--kikyo-d)}
+.plan dd{margin:0 0 6px}
+.login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px 18px;max-width:440px;margin:0 auto}
+.login .logo{display:flex;align-items:center;gap:10px;color:var(--kikyo-d);font-size:22px;font-weight:700;margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{color:var(--sub);font-weight:700;font-size:12px;border-top:0}
+.empty{text-align:center;color:var(--sub);padding:24px 10px}
+.note{font-size:13px;color:var(--sub);margin:6px 0}
+details>summary{cursor:pointer;font-weight:700;color:var(--kikyo-d)}
+/* 個別避難計画 */
+dl.pv{margin:0;display:grid;grid-template-columns:9em 1fr;gap:4px 10px;font-size:15px}
+dl.pv dt{color:var(--sub);font-size:13px;font-weight:700;padding-top:2px}
+dl.pv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+@media (max-width:420px){dl.pv{grid-template-columns:1fr}dl.pv dd{margin-bottom:6px}}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.checks.one{grid-template-columns:1fr 1fr}
+@media (max-width:420px){.checks.one{grid-template-columns:1fr}}
+fieldset.fs{border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px;margin:12px 0 0}
+fieldset.fs legend{font-weight:700;font-size:14px;color:var(--kikyo-d);padding:0 4px}
+textarea.in{min-height:auto;resize:vertical}
+.paper{background:#fff;border:1px solid var(--line);padding:18px;font-size:13px;line-height:1.55}
+.pp-top{display:flex;justify-content:space-between;gap:10px;font-size:16px;border-bottom:2px solid var(--kikyo);padding-bottom:6px}
+.pp-top span{font-size:12px;text-align:right;white-space:nowrap}
+.pp-h{background:var(--kikyo-l);color:var(--kikyo-d);font-weight:700;padding:3px 8px;margin-top:10px}
+.pp-r{padding:4px 8px}
+table.pp{width:100%;border-collapse:collapse;margin-top:4px}
+table.pp th,table.pp td{border:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top;font-size:12px}
+table.pp th{background:#faf9fd;font-weight:700}
+.pp-foot{margin-top:14px;border-top:1px solid var(--line);padding-top:8px;text-align:center}
+@media print{header.top,nav.tabs,.toast,.noprint,.banner{display:none!important}.wrap{padding:0;max-width:none}.paper{border:0;padding:0}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="app"><div class="login"><div class="logo">読み込み中…</div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+// ===== 固定データ(build.py が差し込む)=====
+const TOWNS=[["大字印内",35.33116,135.15691,"日新"],["大字報恩寺",35.33097,135.17787,"日新"],["大字山野口",35.34027,135.16427,"日新"],["大字私市",35.31946,135.18448,"日新"],["大江町佛性寺",35.45085,135.13999,"大江"],["字一ノ宮",35.36604,135.04699,"川口"],["字一尾",35.36838,135.10128,"成和"],["字三俣",35.26242,135.22169,"六人部"],["字上佐々木",35.39825,135.03974,"川口"],["字上大内",35.34501,135.08309,"川口"],["字上天津",35.33846,135.10804,"成和"],["字上小田",35.31785,135.05772,"川口"],["字上新",35.29988,135.12629,"桃映"],["字上柳",35.30239,135.12749,"南陵"],["字上紺屋",35.30151,135.12501,"桃映"],["字上野",35.23649,135.20686,"六人部"],["字上野条",35.39273,135.06741,"成和"],["字下佐々木",35.37611,135.04557,"川口"],["字下大内",35.33933,135.08411,"川口"],["字下天津",35.35651,135.10946,"成和"],["字下小田",35.33218,135.0663,"川口"],["字下新",35.301,135.12594,"桃映"],["字下柳",35.30335,135.12643,"南陵"],["字下紺屋",35.30393,135.12408,"南陵"],["字下野条",35.40937,135.08874,"成和"],["字中",35.32163,135.13222,"桃映"],["字中ノ",35.30208,135.12288,"南陵"],["字中佐々木",35.38176,135.03218,"川口"],["字京",35.29946,135.13033,"桃映"],["字今安",35.28639,135.09203,"成和"],["字内記",35.29769,135.12653,"桃映"],["字前田",35.29756,135.15412,"日新"],["字北山",35.29527,135.0412,"成和"],["字十二",35.32929,135.08305,"川口"],["字半田",35.29862,135.09532,"成和"],["字厚",35.30444,135.10743,"成和"],["字呉服",35.30088,135.12821,"桃映"],["字和久寺",35.30752,135.08802,"成和"],["字和久市",35.30908,135.11859,"南陵"],["字喜多",35.37925,135.06574,"川口"],["字土",35.30214,135.16752,"日新"],["字土師",35.29205,135.14963,"日新"],["字坂室",35.25055,135.196,"六人部"],["字堀",35.2799,135.13211,"桃映"],["字堀越",35.24882,135.2107,"六人部"],["字多保市",35.26693,135.18349,"六人部"],["字大内",35.23763,135.18839,"川口"],["字大呂",35.36976,135.08358,"川口"],["字大門",35.30582,135.07055,"成和"],["字天座",35.43065,135.0984,"川口"],["字天田",35.28555,135.11886,"南陵"],["字夷",35.3413,135.06556,"川口"],["字奥野部",35.31322,135.0885,"成和"],["字安井",35.34041,135.12705,"桃映"],["字室",35.27064,135.10362,"成和"],["字宮",35.26053,135.18098,"六人部"],["字宮垣",35.33695,135.02786,"川口"],["字寺",35.30553,135.12369,"南陵"],["字小牧",35.29263,135.01568,"成和"],["字岡ノ",35.2941,135.12813,"桃映"],["字岩井",35.31536,135.10179,"成和"],["字岩崎",35.26286,135.18902,"六人部"],["字岩間",35.26683,135.15367,"六人部"],["字川北",35.31474,135.16137,"日新"],["字市寺",35.27453,135.09438,"成和"],["字常願寺",35.34962,135.04467,"川口"],["字戸田",35.30723,135.17313,"日新"],["字拝師",35.29138,135.07607,"成和"],["字新庄",35.30445,135.09987,"成和"],["字日尾",35.35603,135.06683,"川口"],["字東長",35.3008,135.12661,"桃映"],["字梅谷",35.32686,135.02081,"川口"],["字榎原",35.26441,135.07337,"成和"],["字樽水",35.27165,135.04112,"成和"],["字正後寺",35.24537,135.2025,"六人部"],["字正明寺",35.28672,135.10418,"成和"],["字池田",35.26148,135.19886,"六人部"],["字池部",35.33101,135.12742,"桃映"],["字漆端",35.32863,135.11112,"成和"],["字牧",35.33235,135.09527,"成和"],["字猪崎",35.3162,135.14012,"桃映"],["字猪野々",35.31695,135.03085,"川口"],["字生野",35.24578,135.21178,"六人部"],["字田和",35.33765,135.04464,"川口"],["字田野",35.24086,135.17096,"六人部"],["字畑中",35.28831,135.04745,"成和"],["字瘤木",35.36011,135.1012,"成和"],["字石原",35.29574,135.18503,"日新"],["字石場",35.28862,135.05749,"成和"],["字立原",35.33581,135.08595,"川口"],["字筈巻",35.35217,135.11927,"桃映"],["字篠尾",35.29316,135.10867,"南陵"],["字興",35.30696,135.18625,"日新"],["字荒河",35.31974,135.10935,"成和"],["字菱屋",35.30336,135.12515,"南陵"],["字萩原",35.24522,135.22724,"六人部"],["字行積",35.3984,135.09026,"成和"],["字裏ノ",35.29779,135.12255,"南陵"],["字西",35.30361,135.12381,"南陵"],["字西長",35.30079,135.12705,"桃映"],["字観音寺",35.30154,135.19503,"日新"],["字談",35.28386,135.02388,"成和"],["字野花",35.33472,135.07661,"川口"],["字鋳物師",35.30642,135.12122,"南陵"],["字鍛冶",35.29992,135.12548,"桃映"],["字長尾",35.3813,135.09248,"成和"],["字長田",35.27804,135.19998,"六人部"],["字雲原",35.42486,135.06496,"川口"],["東羽合町",35.29263,135.11581,"南陵"],["萩原新町",35.23892,135.2145,"六人部"],["土師宮町一丁目",35.29456,135.14062,"日新"],["土師新町一丁目",35.28602,135.14717,"日新"],["土師宮町二丁目",35.29236,135.14398,"日新"],["土師新町二丁目",35.28856,135.14769,"日新"],["土師新町三丁目",35.29154,135.14702,"日新"],["土師新町四丁目",35.28946,135.14985,"日新"],["旭が丘",35.28854,135.11931,"南陵"],["厚中町",35.30503,135.11102,"南陵"],["厚東町",35.30382,135.1142,"南陵"],["荒河新町",35.31147,135.11078,"成和"],["荒河東町",35.31231,135.11224,"成和"],["石原一丁目",35.29841,135.18051,"日新"],["石原二丁目",35.29803,135.17487,"日新"],["石原三丁目",35.30159,135.18082,"日新"],["石原四丁目",35.30099,135.17735,"日新"],["石原五丁目",35.30017,135.17334,"日新"],["岩井新町",35.31847,135.10148,"成和"],["岩井東町",35.31172,135.1083,"成和"],["駅南町一丁目",35.2941,135.12222,"南陵"],["駅南町二丁目",35.29283,135.11986,"南陵"],["駅南町三丁目",35.29482,135.11636,"南陵"],["駅前町",35.29696,135.11934,"南陵"],["大池坂町",35.29335,135.16602,"日新"],["大江町天田内",35.41176,135.13611,"大江"],["大江町在田",35.3617,135.13118,"大江"],["大江町市原谷",35.39962,135.21548,"大江"],["大江町上野",35.40025,135.16091,"大江"],["大江町小原田",35.39703,135.11148,"大江"],["大江町金屋",35.39431,135.15524,"大江"],["大江町北有路",35.40886,135.17467,"大江"],["大江町北原",35.44202,135.12493,"大江"],["大江町公庄",35.37809,135.12201,"大江"],["大江町毛原",35.44766,135.16456,"大江"],["大江町河守",35.39156,135.14171,"大江"],["大江町関",35.39393,135.15001,"大江"],["大江町千原",35.38066,135.14886,"大江"],["大江町三河",35.41953,135.18082,"大江"],["大江町高津江",35.4222,135.19403,"大江"],["大江町蓼原",35.39263,135.12966,"大江"],["大江町常津",35.36877,135.13812,"大江"],["大江町内宮",35.43199,135.15803,"大江"],["大江町夏間",35.36074,135.12316,"大江"],["大江町二箇",35.40453,135.19725,"大江"],["大江町橋谷",35.41412,135.11698,"大江"],["大江町波美",35.38582,135.15604,"大江"],["大江町日藤",35.37144,135.10994,"大江"],["大江町尾藤",35.37183,135.15785,"大江"],["大江町二俣",35.41235,135.15156,"大江"],["大江町南有路",35.38361,135.18481,"大江"],["大江町南山",35.35269,135.15373,"大江"],["長田野町一丁目",35.28428,135.15455,"六人部"],["長田野町二丁目",35.28607,135.16426,"六人部"],["長田野町三丁目",35.28162,135.1747,"六人部"],["かしの木台一丁目",35.32125,135.09918,"成和"],["かしの木台二丁目",35.32193,135.10006,"成和"],["かしの木台三丁目",35.32172,135.10262,"成和"],["かしの木台四丁目",35.32037,135.10423,"成和"],["かしの木台五丁目",35.32019,135.10224,"成和"],["鴨野町",35.32647,135.04357,"川口"],["桔梗が丘一丁目",35.28824,135.17212,"日新"],["桔梗が丘二丁目",35.28912,135.17132,"日新"],["桔梗が丘三丁目",35.29006,135.17074,"日新"],["桔梗が丘四丁目",35.29093,135.16739,"日新"],["桔梗が丘五丁目",35.28908,135.16965,"日新"],["桔梗が丘六丁目",35.2912,135.16565,"日新"],["北平野町",35.29556,135.17264,"日新"],["駒場新町一丁目",35.27868,135.18626,"六人部"],["駒場新町二丁目",35.28016,135.19006,"六人部"],["駒場新町三丁目",35.28155,135.19037,"六人部"],["篠尾新町一丁目",35.2992,135.11289,"南陵"],["篠尾新町二丁目",35.30143,135.11411,"南陵"],["篠尾新町三丁目",35.30124,135.11162,"南陵"],["篠尾新町四丁目",35.30114,135.10968,"南陵"],["昭和新町",35.30414,135.11687,"南陵"],["昭和町",35.30429,135.11915,"南陵"],["末広町一丁目",35.29882,135.11877,"南陵"],["末広町二丁目",35.29899,135.11791,"南陵"],["末広町三丁目",35.29938,135.11728,"南陵"],["末広町四丁目",35.29921,135.11649,"南陵"],["末広町五丁目",35.2991,135.11567,"南陵"],["末広町六丁目",35.29953,135.1147,"南陵"],["砂子町",35.27476,135.16745,"六人部"],["問屋町",35.30832,135.11036,"南陵"],["中坂町",35.29535,135.1698,"日新"],["長山町",35.29325,135.16775,"日新"],["西平野町",35.29317,135.17348,"日新"],["東平野町",35.29405,135.17695,"日新"],["広峯町",35.29087,135.11871,"南陵"],["前田新町",35.29516,135.15326,"日新"],["緑ヶ丘町",35.28922,135.12267,"南陵"],["南岡町",35.29112,135.12401,"南陵"],["南平野町",35.29129,135.17586,"日新"],["三和町芦渕",35.23334,135.2246,"三和"],["三和町菟原下",35.19298,135.24351,"三和"],["三和町菟原中",35.20734,135.26334,"三和"],["三和町梅原",35.21728,135.24822,"三和"],["三和町大原",35.25412,135.30453,"三和"],["三和町大身",35.20911,135.28418,"三和"],["三和町上川合",35.24442,135.26599,"三和"],["三和町加用",35.22466,135.28751,"三和"],["三和町草山",35.20749,135.2012,"三和"],["三和町西松",35.18496,135.20935,"三和"],["三和町下川合",35.23479,135.24626,"三和"],["三和町千束",35.21778,135.2322,"三和"],["三和町高杉",35.1903,135.26527,"三和"],["三和町田ノ谷",35.17264,135.21333,"三和"],["三和町台頭",35.25675,135.28049,"三和"],["三和町辻",35.20855,135.23273,"三和"],["三和町寺尾",35.22304,135.20819,"三和"],["三和町友渕",35.18153,135.27482,"三和"],["三和町中出",35.19759,135.21874,"三和"],["三和町みわ",35.21737,135.2211,"三和"],["三和町岼",35.24037,135.25416,"三和"],["夜久野町井田",35.32857,134.99923,"夜久野"],["夜久野町板生",35.38116,134.94183,"夜久野"],["夜久野町今西中",35.3349,135.00484,"夜久野"],["夜久野町小倉",35.32322,134.93552,"夜久野"],["夜久野町大油子",35.33833,134.9553,"夜久野"],["夜久野町末",35.31177,134.9627,"夜久野"],["夜久野町高内",35.32634,134.95021,"夜久野"],["夜久野町千原",35.30579,134.99701,"夜久野"],["夜久野町直見",35.37383,134.97352,"夜久野"],["夜久野町額田",35.32892,134.98814,"夜久野"],["夜久野町畑",35.36713,135.01027,"夜久野"],["夜久野町平野",35.34642,134.93289,"夜久野"],["夜久野町日置",35.32604,134.96954,"夜久野"],["夕陽が丘",35.28793,135.11465,"南陵"],["和久市町",35.30811,135.11451,"南陵"]]; // [町名, 緯度, 経度, 中学校区]
+const SHELTERS0=[{"id":"H01","name":"福祉避難所1(旭が丘)","lat":35.28854,"lon":135.11931},{"id":"H02","name":"福祉避難所2(行積)","lat":35.3984,"lon":135.09026},{"id":"H03","name":"福祉避難所3(三和町千束)","lat":35.21778,"lon":135.2322},{"id":"H04","name":"福祉避難所4(上松)","lat":35.33,"lon":135.06},{"id":"H05","name":"福祉避難所5(長田段)","lat":35.27804,"lon":135.19998},{"id":"H06","name":"福祉避難所6(三和町千束)","lat":35.2195,"lon":135.2295},{"id":"H07","name":"福祉避難所7(三和町千束)","lat":35.216,"lon":135.235},{"id":"H08","name":"福祉避難所8(桔梗が丘)","lat":35.28824,"lon":135.17212},{"id":"H09","name":"福祉避難所9(東岡町)","lat":35.293,"lon":135.118},{"id":"H10","name":"福祉避難所10(猪崎)","lat":35.3162,"lon":135.14012},{"id":"H11","name":"福祉避難所11(大門)","lat":35.30582,"lon":135.07055},{"id":"H12","name":"福祉避難所12(口榎原)","lat":35.26441,"lon":135.07337},{"id":"H13","name":"福祉避難所13(鴨野町)","lat":35.32647,"lon":135.04357},{"id":"H14","name":"福祉避難所14(下地)","lat":35.27,"lon":135.16},{"id":"H15","name":"福祉避難所15(三和町友渕)","lat":35.18153,"lon":135.27482},{"id":"H16","name":"福祉避難所16(夜久野町水上)","lat":35.33,"lon":134.99},{"id":"H17","name":"福祉避難所17(大江町二俣)","lat":35.41235,"lon":135.15156}];
+const ZONES=['桃映','南陵','成和','日新','六人部','川口','三和','夜久野','大江'];
+const ADJ0={桃映:['南陵','成和','日新','大江'],南陵:['桃映','成和','日新','六人部'],成和:['桃映','南陵','川口','大江','夜久野'],日新:['桃映','南陵','六人部','大江'],六人部:['南陵','日新','三和'],川口:['成和','夜久野','大江'],三和:['六人部'],夜久野:['川口','成和'],大江:['桃映','成和','日新','川口']};
+const SET0={speed:25,board:5,boardWc:10,ready:10,unload:5};
+const ADMIN0={id:'K001',name:'包括ケア推進課'};
+const TOWN=new Map(TOWNS.map(t=>[t[0],{name:t[0],lat:t[1],lon:t[2],zone:t[3]}]));
+const ZC={'桃映':'#5b4aa0','南陵':'#2f7d68','成和':'#c06c2b','日新':'#2a6fb0','六人部':'#a8457e','川口':'#6b7d22','三和':'#8a5a12','夜久野':'#3f8f9e','大江':'#7a4fc0'};
+
+// ===== 小さな道具 =====
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KM_LAT=111,KM_LON=111*Math.cos(35.3*Math.PI/180);
+function dist(a,b){if(!a||!b)return 99;return Math.hypot((a.lat-b.lat)*KM_LAT,(a.lon-b.lon)*KM_LON)}
+function townOf(name){return TOWN.get(name)||null}
+function zoneOf(name){const t=townOf(name);return t?t.zone:''}
+function hm(ms){if(!ms)return'—';const d=new Date(ms);return`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
+function dur(ms){if(ms==null||ms<0)return'—';const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}時間${m}分`:m?`${m}分${String(x).padStart(2,'0')}秒`:`${x}秒`}
+function clock(ms){const s=Math.max(0,Math.floor(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(x).padStart(2,'0')}
+function ask(msg,ok='はい'){return new Promise(res=>{const d=document.createElement('div');d.className='sheet';d.style.zIndex=40;d.style.alignItems='center';
+  d.innerHTML=`<div class="pane" role="alertdialog" aria-modal="true" style="border-radius:18px;margin:16px;width:calc(100% - 32px);max-width:420px"><p class="big" style="font-size:18px;margin:4px 0 16px">${esc(msg)}</p><div class="row two"><button class="btn alt" data-x="0">やめる</button><button class="btn" data-x="1">${esc(ok)}</button></div></div>`;
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==d)return;e.stopPropagation();d.remove();res(!!(b&&b.dataset.x==='1'))});document.body.appendChild(d);d.querySelector('[data-x="1"]').focus()})}
+// パスワード(試作: 初期値は 1234。ハッシュにして保存)
+const PW0='1234';
+async function pwHash(id,pw){const t=`hm2|${id}|${pw}`;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=2166136261;for(const c of t){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return'f'+h.toString(16)}}
+async function pwOk(id,pw){const d=S.pw&&S.pw[id];return d&&d.h?d.h===await pwHash(id,pw):pw===PW0}
+function accountExists(id){return!!((R().admins||[ADMIN0]).find(a=>a.id===id)||id===ADMIN0.id||supBy(id)||mgrBy(id))}
+async function setPw(id,pw){await save('passwords/'+id,{h:await pwHash(id,pw),updatedAt:Date.now()})}
+function pwSheet(){
+  const d=document.createElement('div');d.className='sheet';d.id='pwsheet';
+  d.innerHTML=`<div class="pane" role="dialog" aria-modal="true"><h3>パスワードを変える</h3><div class="muted small">ID ${esc(S.me)}</div>
+  <label class="f" for="pw-old">いまのパスワード</label><input class="in" id="pw-old" type="password" autocomplete="current-password">
+  <label class="f" for="pw-new">新しいパスワード(4文字以上)</label><input class="in" id="pw-new" type="password" autocomplete="new-password">
+  <label class="f" for="pw-new2">新しいパスワード(確認)</label><input class="in" id="pw-new2" type="password" autocomplete="new-password">
+  <p class="note" id="pw-err" style="color:var(--bad)"></p>
+  <div class="row two"><button class="btn alt" data-pw="close">閉じる</button><button class="btn" data-pw="save">変える</button></div></div>`;
+  d.addEventListener('click',async e=>{const b=e.target.closest('[data-pw]');if(e.target===d||(b&&b.dataset.pw==='close')){e.stopPropagation();d.remove();return}
+    if(!b)return;e.stopPropagation();const err=$('pw-err');const o=$('pw-old').value,n=$('pw-new').value,n2=$('pw-new2').value;
+    if(!await pwOk(S.me,o))return err.textContent='いまのパスワードが違います';
+    if(n.length<4)return err.textContent='新しいパスワードは4文字以上にしてください';
+    if(n!==n2)return err.textContent='確認のパスワードが合いません';
+    await setPw(S.me,n);d.remove();toast('パスワードを変えました')});
+  document.body.appendChild(d);$('pw-old').focus();
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)}
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function townOptions(sel,blank){let h=blank?`<option value="">${esc(blank)}</option>`:'';for(const z of ZONES){h+=`<optgroup label="${esc(z)}中学校区">`+TOWNS.filter(t=>t[3]===z).map(t=>`<option ${t[0]===sel?'selected':''}>${esc(t[0])}</option>`).join('')+'</optgroup>'}return h}
+const FLOWER=`<svg class="flower" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">${[0,72,144,216,288].map(a=>`<path transform="rotate(${a} 12 12)" d="M12 12 C9.6 9 9.8 4.2 12 2.6 C14.2 4.2 14.4 9 12 12Z"/>`).join('')}</g><circle cx="12" cy="12" r="1.8" fill="#fff"/></svg>`;
+
+// ===== 保存先(共有データベース、なければこの端末)=====
+const Store={mode:'local',db:null,subs:[],
+  async init(){
+    try{
+      for(let i=0;i<20&&!(window.claude&&typeof window.claude.use==='function');i++)await new Promise(r=>setTimeout(r,100));
+      if(window.claude&&typeof window.claude.use==='function'){
+        const db=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),9000))]);
+        if(db){this.db=db;this.mode='db'}
+      }
+    }catch(e){}
+    if(this.mode==='local')window.addEventListener('storage',e=>{if(e.key&&e.key.startsWith('hm2ai:'))this._fire()});
+  },
+  _k:p=>'hm2ai:'+p,
+  _get(p){try{return JSON.parse(localStorage.getItem(this._k(p))||'null')}catch(e){return null}},
+  _fire(){this.subs.forEach(s=>s.local&&s.local())},
+  watchDoc(path,cb){
+    if(this.mode==='db'){const u=this.db.doc(path).onSnapshot(s=>cb(s.exists?s.data():null,s.metadata),e=>cb(undefined,{error:e}));return u}
+    const s={local:()=>cb(this._get(path),{fromCache:false})};this.subs.push(s);s.local();return()=>{this.subs=this.subs.filter(x=>x!==s)}
+  },
+  watchCol(path,cb){
+    if(this.mode==='db'){return this.db.collection(path).onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());cb(o,q.metadata)},e=>cb(undefined,{error:e}))}
+    const s={local:()=>{const o={},pre=this._k(path)+'/';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(pre)&&!k.slice(pre.length).includes('/')){try{o[k.slice(pre.length)]=JSON.parse(localStorage.getItem(k))}catch(e){}}}cb(o,{fromCache:false})}};
+    this.subs.push(s);s.local();return()=>{this.subs=this.subs.filter(x=>x!==s)}
+  },
+  async set(path,data){
+    if(this.mode==='db')return this._retry(()=>this.db.doc(path).set(JSON.parse(JSON.stringify(data))));
+    localStorage.setItem(this._k(path),JSON.stringify(data));this._fire();
+  },
+  async _retry(f){try{return await f()}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,600+Math.random()*800));return f()}throw e}}
+};
+// 同じ文書への書き込みは一つずつ
+const wq=new Map();
+function save(path,data){const prev=wq.get(path)||Promise.resolve();const p=prev.catch(()=>{}).then(()=>Store.set(path,data)).catch(e=>{toast(e&&e.code==='quota_exceeded'?'保存できる量の上限です':'保存できませんでした。通信を確かめてください');throw e});wq.set(path,p);return p}
+
+// ===== 状態 =====
+const S={plans:{},pv:null,draft:null,roster:null,rosterReady:false,event:null,eventReady:false,profiles:{},replies:{},progress:{},history:null,
+  me:localStorage.getItem('hm2ai-me')||'',tab:'home',sub:{},stale:false,evId:null,unsub:[]};
+function R(){return S.roster||{residents:[],supporters:[],facilities:[],shelters:[],admins:[ADMIN0],adj:ADJ0,settings:SET0}}
+function settings(){return{...SET0,...(R().settings||{})}}
+function adj(){return R().adj||ADJ0}
+function shelters(){return R().shelters&&R().shelters.length?R().shelters:SHELTERS0.map(s=>({...s,open:true,cap:0}))}
+function shelterBy(id){return shelters().find(s=>s.id===id)}
+function facBy(id){return R().facilities.find(f=>f.id===id)}
+function resBy(id){return R().residents.find(r=>r.id===id)}
+// サポーター本人が直した登録内容を重ねる
+function supporters(){return R().supporters.map(s=>{const p=S.profiles[s.id];return p&&(p.updatedAt||0)>(s.updatedAt||0)?{...s,...p,id:s.id,name:s.name,roles:s.roles}:s})}
+function supBy(id){return supporters().find(s=>s.id===id)}
+function ev(){const e=S.event;return e&&e.status==='active'?e:null}
+function replyOf(sid){const a=S.replies[sid],b=ev()&&ev().adminReplies&&ev().adminReplies[sid];if(a&&b)return(a.at||0)>=(b.at||0)?a:b;return a||b||null}
+function posOf(s,rep){const t=rep&&rep.loc?townOf(rep.loc):null;return t||townOf(s.home)}
+
+// ===== 購読 =====
+function subscribe(){
+  let tm=setTimeout(()=>{S.stale=true;render()},10000);
+  Store.watchDoc('sys/roster',(d,m)=>{if(d===undefined)return;S.roster=d;if(!m||!m.fromCache){S.rosterReady=true;clearTimeout(tm);S.stale=false}render()});
+  Store.watchDoc('sys/event',(d,m)=>{if(d===undefined)return;S.event=d;if(!m||!m.fromCache)S.eventReady=true;const id=d&&d.status==='active'?d.id:null;if(id!==S.evId)subEvent(id);render()});
+  Store.watchCol('profiles',d=>{if(d===undefined)return;S.profiles=d;render()});
+  Store.watchCol('passwords',(d,m)=>{if(d===undefined)return;S.pw=d;if(!m||!m.fromCache)S.pwReady=true});
+  Store.watchDoc('sys/history',d=>{if(d===undefined)return;S.history=d;render()});
+  Store.watchCol('plans',d=>{if(d===undefined)return;S.plans=d;render()});
+}
+function subEvent(id){
+  S.unsub.forEach(u=>u());S.unsub=[];S.evId=id;S.replies={};S.progress={};
+  if(!id)return;
+  S.unsub.push(Store.watchCol(`ev/${id}/replies`,d=>{if(d===undefined)return;S.replies=d;render()}));
+  S.unsub.push(Store.watchCol(`ev/${id}/progress`,d=>{if(d===undefined)return;S.progress=d;render()}));
+}
+
+// ===== マッチング =====
+function travel(km){return km*1.4/Math.max(1,+settings().speed||25)*60*60000}
+function openShelterFor(r){
+  const sh=shelterBy(r.shelter);const all=shelters().filter(s=>s.open!==false);
+  if(sh&&sh.open!==false)return{sh,changed:false};
+  const p=townOf(r.town);if(!p||!all.length)return{sh:null,changed:true};
+  return{sh:all.reduce((a,b)=>dist(p,a)<=dist(p,b)?a:b),changed:true};
+}
+// 1台の車の便を組み立てる(残っている人だけを、今いる場所から順に)
+function routeTrips(v,people,t0,pos0){
+  const st=settings();const trips=[];let t=t0,pos=pos0;const left=[...people];
+  const wcN=Math.max(0,+v.wc||0),genN=Math.max(0,(+v.gen||0)-2);
+  let guard=0;
+  while(left.length&&guard++<500){
+    const fits=left.filter(p=>p.wc?wcN>0:(genN>0||wcN>0));if(!fits.length)break;
+    const seed=fits.reduce((a,b)=>dist(pos,a.g)<=dist(pos,b.g)?a:b);
+    let w=wcN,g=genN;const take=p=>{if(p.wc){if(w>0){w--;return true}return false}if(g>0){g--;return true}if(w>0){w--;return true}return false};
+    const load=[seed];take(seed);
+    fits.filter(p=>p!==seed&&dist(p.sh,seed.sh)<=4&&dist(p.g,seed.g)<=6).sort((a,b)=>dist(a.g,seed.g)-dist(b.g,seed.g)).forEach(p=>{if((w>0||g>0)&&take(p))load.push(p)});
+    const trip={picks:[],drops:[]};let todo=[...load];
+    while(todo.length){const p=todo.reduce((a,b)=>dist(pos,a.g)<=dist(pos,b.g)?a:b);t+=travel(dist(pos,p.g));pos=p.g;trip.picks.push({rid:p.id,t});t+=(p.wc?+st.boardWc:+st.board)*60000;todo.splice(todo.indexOf(p),1);left.splice(left.indexOf(p),1)}
+    let shs=[...new Set(load.map(p=>p.sh))];
+    while(shs.length){const s=shs.reduce((a,b)=>dist(pos,a)<=dist(pos,b)?a:b);t+=travel(dist(pos,s));pos=s;trip.drops.push({shid:s.id,rids:load.filter(p=>p.sh===s).map(p=>p.id),t});t+=(+st.unload)*60000;shs.splice(shs.indexOf(s),1)}
+    trips.push(trip);
+  }
+  return{trips,t,pos,left};
+}
+function shOfE(e,r){const o=e&&e.shOv&&e.shOv[r.id];const s=o&&shelterBy(o);return s&&s.open!==false?s:openShelterFor(r).sh}
+function runEnd(run){const tr=run.trips[run.trips.length-1];if(!tr)return{t:run.get.t,pos:facBy(run.fid)};const d=tr.drops[tr.drops.length-1];return{t:d.t+(+settings().unload)*60000,pos:shelterBy(d.shid)}}
+function residentsForMatch(exclude){
+  const out=[],why=[];
+  R().residents.filter(r=>r.transport!==false).forEach(r=>{
+    if(exclude&&exclude.has(r.id))return;
+    const g=townOf(r.town);if(!g){why.push({rid:r.id,why:'住所の町名が分からない'});return}
+    const o=openShelterFor(r);if(!o.sh){why.push({rid:r.id,why:'開いている福祉避難所がない'});return}
+    out.push({id:r.id,wc:!!r.wc,g,zone:g.zone,sh:o.sh,shChanged:o.changed});
+  });
+  return{out,why};
+}
+function runMatching(now){
+  const st=settings();const A=adj();
+  const {out:people,why}=residentsForMatch();
+  const sups=supporters();
+  const ok=sups.filter(s=>{const r=replyOf(s.id);return r&&r.a==='y'});
+  const T=ok.filter(s=>s.roles.includes('t')&&(s.zones||[]).length).map(s=>({s,pos:posOf(s,replyOf(s.id))})).filter(x=>x.pos);
+  // 校区ごとの人数
+  const need={};ZONES.forEach(z=>need[z]=0);people.forEach(p=>need[p.zone]++);
+  // 1) サポーターを登録校区のどれかに割り当てる(人数あたりの負担が大きい校区へ)
+  const cnt={};ZONES.forEach(z=>cnt[z]=0);const zoneOfS=new Map();
+  [...T].sort((a,b)=>a.s.zones.length-b.s.zones.length).forEach(x=>{
+    const zs=x.s.zones.filter(z=>need[z]>0);
+    const z=zs.length?zs.reduce((a,b)=>need[a]/(cnt[a]+1)>=need[b]/(cnt[b]+1)?a:b):x.s.zones[0];
+    zoneOfS.set(x,z);cnt[z]++;
+  });
+  // 2) 同じ校区を登録した人どうしで2人1組
+  const pairs=[];const single=[];
+  ZONES.forEach(z=>{const L=T.filter(x=>zoneOfS.get(x)===z);
+    while(L.length>=2){const a=L.shift();const b=L.reduce((p,q)=>dist(a.pos,p.pos)<=dist(a.pos,q.pos)?p:q);L.splice(L.indexOf(b),1);pairs.push({zone:z,home:z,crew:[a,b],borrowed:false})}
+    single.push(...L)});
+  // 余った人どうしで、共通の登録校区があれば組む
+  for(let i=0;i<single.length;i++){const a=single[i];if(!a)continue;for(let j=i+1;j<single.length;j++){const b=single[j];if(!b)continue;const com=a.s.zones.filter(z=>b.s.zones.includes(z));if(com.length){const z=com.reduce((p,q)=>need[p]>=need[q]?p:q);pairs.push({zone:z,home:z,crew:[a,b],borrowed:false});single[i]=single[j]=null;break}}}
+  const waiting=single.filter(Boolean).map(x=>({sid:x.s.id,why:'組む相手がいない'}));
+  // 3) 足りない校区へ、隣の校区から組ごと回す
+  const zc={};ZONES.forEach(z=>{const ps=people.filter(p=>p.zone===z);zc[z]=ps.length?{lat:ps.reduce((a,p)=>a+p.g.lat,0)/ps.length,lon:ps.reduce((a,p)=>a+p.g.lon,0)/ps.length}:townOf(TOWNS.find(t=>t[3]===z)[0])});
+  const pc=z=>pairs.filter(p=>p.zone===z).length;
+  const load=(z,d=0)=>need[z]/Math.max(.0001,pc(z)+d);
+  for(let k=0;k<80;k++){
+    let best=null;
+    for(const z of ZONES){if(!need[z])continue;
+      for(const d of (A[z]||[])){const n=pc(d);if(!n||(need[d]&&n<2))continue;
+        const before=Math.max(load(z),need[d]?load(d):0),after=Math.max(load(z,1),need[d]?load(d,-1):0);
+        const gain=before-after;if(gain>0.5&&(!best||gain>best.gain))best={z,d,gain}}}
+    if(!best)break;
+    const cand=pairs.filter(p=>p.zone===best.d);const z=zc[best.z];
+    const p=cand.reduce((a,b)=>(dist(a.crew[0].pos,z)+dist(a.crew[1].pos,z))<=(dist(b.crew[0].pos,z)+dist(b.crew[1].pos,z))?a:b);
+    p.zone=best.z;p.borrowed=true;
+  }
+  // 4) 福祉車両を割り当てる(2人とも早く集まれる施設)
+  const veh=[];R().facilities.filter(f=>f.lend!==false).forEach(f=>{const g=townOf(f.town);if(!g)return;for(let i=0;i<(+f.n||0);i++)veh.push({f,g,used:false})});
+  // 校区ごとに1組ずつ順番に(車両が足りないとき一つの校区に偏らないように)
+  const order=[];const zq=ZONES.filter(z=>pc(z)).sort((a,b)=>load(b)-load(a)).map(z=>pairs.filter(p=>p.zone===z));
+  for(let i=0;zq.some(q=>q[i]);i++)zq.forEach(q=>{if(q[i])order.push(q[i])});
+  const runs=[];let n=0;
+  order.forEach(p=>{
+    if(!need[p.zone]){p.crew.forEach(x=>waiting.push({sid:x.s.id,why:'担当する校区に運ぶ人がいない'}));return}
+    const free=veh.filter(v=>!v.used);if(!free.length){p.crew.forEach(x=>waiting.push({sid:x.s.id,why:'借りられる福祉車両がない'}));return}
+    const cost=v=>Math.max(dist(p.crew[0].pos,v.g),dist(p.crew[1].pos,v.g))+.5*dist(v.g,zc[p.zone]);
+    const v=free.reduce((a,b)=>cost(a)<=cost(b)?a:b);v.used=true;
+    const arrive=Math.max(travel(dist(p.crew[0].pos,v.g)),travel(dist(p.crew[1].pos,v.g)));
+    runs.push({id:'R'+(++n),zone:p.zone,home:p.home,borrowed:p.borrowed,fid:v.f.id,crew:p.crew.map(x=>x.s.id),wc:+v.f.wc||0,gen:+v.f.gen||0,get:{t:now+arrive},start:now+arrive+(+st.ready)*60000,trips:[],pos:v.g});
+  });
+  // 5) 校区ごとに、空いた車から近い人を迎えに行く
+  const unassigned=[...why];
+  ZONES.forEach(z=>{
+    let left=people.filter(p=>p.zone===z);const rs=runs.filter(r=>r.zone===z);
+    if(!rs.length){left.forEach(p=>unassigned.push({rid:p.id,why:'校区に出務できる移送サポーター(または車両)がいない'}));return}
+    rs.forEach(r=>{r._t=r.start;r._pos=r.pos});
+    let guard=0;
+    while(left.length&&guard++<2000){
+      const cand=rs.filter(r=>left.some(p=>p.wc?r.wc>0:(r.gen-2>0||r.wc>0)));if(!cand.length)break;
+      const r=cand.reduce((a,b)=>a._t<=b._t?a:b);
+      // 1便だけ組む
+      const res=routeTrips(r,left,r._t,r._pos);const tr=res.trips[0];if(!tr)break;
+      r.trips.push(tr);const used=new Set(tr.picks.map(x=>x.rid));left=left.filter(p=>!used.has(p.id));
+      const d=tr.drops[tr.drops.length-1];r._t=d.t+(+st.unload)*60000;r._pos=shelterBy(d.shid);
+    }
+    left.forEach(p=>unassigned.push({rid:p.id,why:p.wc?'車いす席のある車両がない':'乗せられる車両がない'}));
+  });
+  runs.forEach(r=>{delete r._t;delete r._pos;delete r.pos});
+  // 6) 避難生活サポーター(移送で出務する人は除く)
+  const crewSet=new Set(runs.flatMap(r=>r.crew));
+  const inc={};people.forEach(p=>inc[p.sh.id]=(inc[p.sh.id]||0)+1);
+  const life=[];const staff={};
+  ok.filter(s=>s.roles.includes('l')&&!crewSet.has(s.id)).forEach(s=>{
+    const sh=shelterBy(s.shelter);let to=null,note='';
+    if(sh&&sh.open!==false){to=sh;note='登録した避難所'}
+    else{const g=posOf(s,replyOf(s.id));const open=shelters().filter(x=>x.open!==false);
+      if(g&&open.length){to=open.reduce((a,b)=>{const ka=dist(g,a)-((inc[a.id]||0)/5-(staff[a.id]||0))*2,kb=dist(g,b)-((inc[b.id]||0)/5-(staff[b.id]||0))*2;return ka<=kb?a:b});note=sh?'登録した避難所が開設されないため変更':'避難所が未登録のため割り当て'}}
+    if(to){staff[to.id]=(staff[to.id]||0)+1}
+    life.push({sid:s.id,shid:to?to.id:null,note:to?note:'行き先を決められない'});
+  });
+  const shChanged=people.filter(p=>p.shChanged).map(p=>({rid:p.id,shid:p.sh.id}));
+  return{at:now,runs,life,waiting:waiting.filter(w=>!crewSet.has(w.sid)),unassigned,shChanged,need};
+}
+
+// ===== 地図 =====
+// Googleマップの道順(APIキー不要のリンク)。要支援者は住所の文字、施設・避難所は位置で渡す
+function gmapUrl(run,ti){
+  const tr=run.trips[ti];const ll=p=>`${(+p.lat).toFixed(5)},${(+p.lon).toFixed(5)}`;
+  let from;if(ti===0){const f=facBy(run.fid)||{};from=townOf(f.town)}else{const d=run.trips[ti-1].drops;from=shelterBy(d[d.length-1].shid)}
+  const pts=[...tr.picks.map(pk=>{const r=resBy(pk.rid)||{};return`京都府福知山市${String(r.town||'').replace(/^(大字|字)/,'')}${r.addr||''}`}),...tr.drops.map(d=>ll(shelterBy(d.shid)||{lat:0,lon:0}))];
+  const dest=pts.pop();const q=new URLSearchParams({api:'1',travelmode:'driving',destination:dest});if(from)q.set('origin',ll(from));if(pts.length)q.set('waypoints',pts.join('|'));
+  return'https://www.google.com/maps/dir/?'+q.toString();
+}
+function runPath(r){ // [{t,lat,lon,kind,label}]
+  const f=facBy(r.fid)||{};const fp=townOf(f.town);const P=[];if(fp)P.push({t:r.get.t,lat:fp.lat,lon:fp.lon,k:'f'});
+  let n=0;r.trips.forEach(tr=>{tr.picks.forEach(pk=>{const g=townOf((resBy(pk.rid)||{}).town);if(g)P.push({t:pk.t,lat:g.lat,lon:g.lon,k:'p',n:++n,rid:pk.rid})});tr.drops.forEach(d=>{const sh=shelterBy(d.shid);if(sh)P.push({t:d.t,lat:sh.lat,lon:sh.lon,k:'d'})})});
+  return P;
+}
+function posAt(P,t){if(!P.length)return null;if(t<=P[0].t)return P[0];for(let i=1;i<P.length;i++){if(t<=P[i].t){const a=P[i-1],b=P[i],k=(t-a.t)/Math.max(1,b.t-a.t);return{lat:a.lat+(b.lat-a.lat)*k,lon:a.lon+(b.lon-a.lon)*k}}}return P[P.length-1]}
+let MAP=null;
+function drawMap(){
+  const svg=$('map');const e=ev();if(!svg||!e||!e.plan)return;
+  const runs=e.plan.runs.filter(r=>!S.sub.mrun||r.id===S.sub.mrun);const paths=runs.map(r=>({r,P:runPath(r)}));
+  const W=svg.clientWidth||360,H=svg.clientHeight||380;
+  let pts=paths.flatMap(x=>x.P);if(!pts.length)pts=TOWNS.map(t=>({lat:t[1],lon:t[2]}));
+  if(!S.sub.mrun)pts=TOWNS.map(t=>({lat:t[1],lon:t[2]}));
+  const x0=Math.min(...pts.map(p=>p.lon)),x1=Math.max(...pts.map(p=>p.lon)),y0=Math.min(...pts.map(p=>p.lat)),y1=Math.max(...pts.map(p=>p.lat));
+  const pad=22,k=Math.min((W-2*pad)/Math.max(.3,(x1-x0)*KM_LON),(H-2*pad)/Math.max(.3,(y1-y0)*KM_LAT));
+  const ox=(W-(x1-x0)*KM_LON*k)/2,oy=(H-(y1-y0)*KM_LAT*k)/2;
+  const X=p=>(ox+(p.lon-x0)*KM_LON*k).toFixed(1),Y=p=>(H-oy-(p.lat-y0)*KM_LAT*k).toFixed(1);
+  const one=!!S.sub.mrun;
+  let g=`<rect width="${W}" height="${H}" rx="10" fill="#f6f4fb"/>`;
+  g+=TOWNS.map(t=>`<circle cx="${X({lat:t[1],lon:t[2]})}" cy="${Y({lat:t[1],lon:t[2]})}" r="${one?3:2}" fill="${ZC[t[3]]}" opacity=".18"/>`).join('');
+  g+=paths.map(({r,P})=>`<polyline points="${P.map(p=>X(p)+','+Y(p)).join(' ')}" fill="none" stroke="${ZC[r.zone]}" stroke-width="${one?2.5:1.2}" stroke-opacity="${one?.8:.45}" stroke-linejoin="round"/>`).join('');
+  const used=new Set(runs.map(r=>r.fid));
+  g+=R().facilities.filter(f=>used.has(f.id)).map(f=>{const p=townOf(f.town);if(!p)return'';const x=+X(p),y=+Y(p);return`<path d="M${x} ${y-7}L${x+7} ${y}L${x} ${y+7}L${x-7} ${y}Z" fill="#fff" stroke="var(--kikyo-d)" stroke-width="2"><title>${esc(f.name)}</title></path>`}).join('');
+  g+=shelters().map(sh=>`<rect x="${+X(sh)-5}" y="${+Y(sh)-5}" width="10" height="10" fill="${sh.open!==false?'var(--kikyo)':'#bbb'}"><title>${esc(sh.name)}</title></rect>`).join('');
+  g+=paths.map(({r,P})=>P.filter(p=>p.k==='p').map(p=>{const res=resBy(p.rid)||{};return`<circle cx="${X(p)}" cy="${Y(p)}" r="${one?8:3.5}" fill="${ZC[r.zone]}" stroke="#fff" stroke-width="${res.wc?2.5:1}"><title>${esc(res.name||'')}</title></circle>${one?`<text x="${X(p)}" y="${+Y(p)+3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${p.n}</text>`:''}`}).join('')).join('');
+  g+=`<g id="mapCars"></g>`;
+  svg.innerHTML=g;
+  const all=paths.flatMap(x=>x.P);const tMin=Math.min(...all.map(p=>p.t),e.plan.at),tMax=Math.max(...all.map(p=>p.t),tMin+1);
+  MAP={paths,X,Y,tMin,tMax,one};mapCars();
+}
+function mapCars(){
+  if(!MAP||!$('mapCars'))return;const v=+($('mapT')?$('mapT').value:0);S.mapT=v;const t=MAP.tMin+(MAP.tMax-MAP.tMin)*v/1000;
+  $('mapCars').innerHTML=MAP.paths.map(({r,P})=>{const p=posAt(P,t);if(!p)return'';return`<g><circle cx="${MAP.X(p)}" cy="${MAP.Y(p)}" r="${MAP.one?9:6}" fill="#fff" stroke="${ZC[r.zone]}" stroke-width="3"/>${MAP.one?'':`<text x="${MAP.X(p)}" y="${+MAP.Y(p)-9}" text-anchor="middle" font-size="9" font-weight="700" fill="${ZC[r.zone]}">${esc(r.id)}</text>`}</g>`}).join('');
+  if($('mapClock'))$('mapClock').textContent=hm(t);
+}
+let mapTimer=null;
+function mapPlay(){const b=$('mapPlay');if(mapTimer){clearInterval(mapTimer);mapTimer=null;if(b)b.textContent='再生';return}
+  const r=$('mapT');if(+r.value>=1000)r.value=0;if(b)b.textContent='止める';
+  mapTimer=setInterval(()=>{const el=$('mapT');if(!el){clearInterval(mapTimer);mapTimer=null;return}el.value=Math.min(1000,+el.value+4);mapCars();if(+el.value>=1000){clearInterval(mapTimer);mapTimer=null;const bb=$('mapPlay');if(bb)bb.textContent='再生'}},40)}
+document.addEventListener('input',e=>{if(e.target.id==='mapT')mapCars()});
+document.addEventListener('click',e=>{if(e.target.id==='mapPlay')mapPlay()});
+window.addEventListener('resize',()=>{if($('map'))drawMap()});
+
+// ===== 進み具合 =====
+function progOf(run,rid){const p=S.progress[run.id];return p&&p.st&&p.st[rid]||null}
+function resState(){ // rid -> {st, run}
+  const m=new Map();const e=ev();if(!e||!e.plan)return m;
+  e.plan.runs.forEach(run=>run.trips.forEach(tr=>tr.picks.forEach(pk=>{const pr=progOf(run,pk.rid);m.set(pk.rid,{st:pr?pr.s:'plan',at:pr&&pr.at,run})})));
+  (e.plan.unassigned||[]).forEach(u=>{if(!m.has(u.rid))m.set(u.rid,{st:'none',why:u.why})});
+  (e.plan.closed||[]).forEach(rid=>m.set(rid,{st:'closed'}));
+  const fl=e.flags||{};Object.keys(fl).forEach(rid=>{const s=m.get(rid);if(s&&s.st==='absent'&&fl[rid].action==='done')s.st='closed'});
+  return m;
+}
+const ST_LABEL={plan:'迎え待ち',picked:'乗車中',delivered:'避難所に到着',absent:'不在',closed:'対応済み',none:'未手配'};
+const ST_CHIP={plan:'',picked:'warn',delivered:'ok',absent:'bad',closed:'gray',none:'bad'};
+function counts(){
+  const m=resState();const c={plan:0,picked:0,delivered:0,absent:0,closed:0,none:0};m.forEach(v=>c[v.st]++);
+  const total=R().residents.filter(r=>r.transport!==false).length;
+  return{c,total,m};
+}
+function doneAt(){ // 全員が「届けた」か「対応済み」になった時刻
+  const e=ev();if(!e||!e.plan)return null;const {c,total,m}=counts();
+  if(!total||c.delivered+c.closed<total)return null;
+  let t=0;m.forEach(v=>{if(v.at)t=Math.max(t,v.at)});Object.values(e.flags||{}).forEach(f=>t=Math.max(t,f.at||0));return t||null;
+}
+function allRepliedAt(){
+  const e=ev();if(!e)return null;const ss=supporters();if(!ss.length)return null;let t=0;
+  for(const s of ss){const r=replyOf(s.id);if(!r)return null;t=Math.max(t,r.at||0)}return t;
+}
+
+// ===== 画面 =====
+function render(force){
+  if(S.sheetOpen)return renderBehind();
+  const ae=document.activeElement;
+  if(!force&&ae&&ae!==document.body&&$('app').contains(ae)&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)){S.dirty=true;return}
+  S.dirty=false;
+  const app=$('app');
+  const me=S.me;
+  if(!me)return app.innerHTML=loginView();
+  const admin=(R().admins||[ADMIN0]).find(a=>a.id===me)||(me===ADMIN0.id?ADMIN0:null);
+  const sup=supBy(me);const mgr=!admin&&!sup?mgrBy(me):null;
+  if(!S.rosterReady&&!S.stale)return app.innerHTML=`<div class="login"><div class="logo">${FLOWER}読み込み中…</div></div>`;
+  if(!admin&&!sup&&!mgr){S.me='';localStorage.removeItem('hm2ai-me');return app.innerHTML=loginView('このIDは登録されていません')}
+  const y=window.scrollY;
+  app.innerHTML=admin?adminView(admin):sup?supporterView(sup):managerView(mgr);
+  window.scrollTo(0,y);
+  if($('map'))drawMap();
+  tick();
+}
+function renderBehind(){S.dirty=true}
+function head(title,who){
+  return`<header class="top">${FLOWER}<div class="t">${esc(title)}</div><div class="who">${esc(who)}</div><button data-act="pw" aria-label="パスワードを変える">鍵</button><button data-act="logout">ログアウト</button></header>`
+}
+function modeBanner(admin){
+  const e=ev();
+  if(!e)return`<div class="banner calm">平常時</div>`;
+  const end=admin?`<button class="btn sm ${e.mode==='drill'?'':'bad'}" style="margin-left:auto" data-act="end">${e.mode==='drill'?'訓練を終える':'発動を終える'}</button>`:'';
+  return e.mode==='drill'?`<div class="banner drill">訓練中(${hm(e.startedAt)} 発動)${end}</div>`:`<div class="banner real">個別避難計画を発動中(${hm(e.startedAt)} 発動)${end}</div>`;
+}
+function loginView(err){
+  const st=Store.mode==='db'?'データはこのページを開く全員で共有されます。':'データはこの端末の中だけに保存されます(共有されません)。';
+  return`<div class="login">
+  <div class="logo">${FLOWER}避難移送マッチング</div>
+  <p class="muted" style="margin-top:0">個別避難計画の発動時に、サポーター・福祉車両・要支援者・福祉避難所をつなぎます。</p>
+  <div class="card">
+    <label class="f" for="loginId">ID</label>
+    <input class="in" id="loginId" autocomplete="username" autocapitalize="characters" placeholder="例: K001 / T001 / L001 / C001" value="">
+    <label class="f" for="loginPw">パスワード</label>
+    <input class="in" id="loginPw" type="password" autocomplete="current-password" value="">
+    ${err?`<p style="color:var(--bad);margin:8px 0 0;font-size:14px">${esc(err)}</p>`:''}
+    <button class="btn wide" style="margin-top:12px" data-act="login">はじめる</button>
+  </div>
+  <p class="note">パスワードの初期値は <b>1234</b> です。入ったあと、右上の「鍵」から変えられます。訓練用のID: 管理画面は <b>K001</b>、移送サポーターは <b>T001〜T050</b>、避難生活サポーターは <b>L001〜L040</b>、ケアマネジャー・相談支援専門員は <b>C001〜C010</b>(架空データを作ったあと)。</p>
+  <p class="note">${st} 本物の個人情報は入れないでください。</p>
+  </div>`;
+}
+const ICON={
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+ reply:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 10h8"/></svg>',
+ car:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16V9l3-4h9l4 4h2v7z"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></svg>',
+ list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>',
+ doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>',
+ go:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'
+};
+function tabs(items){return`<nav class="tabs"><div class="in">${items.map(([k,l,ic])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}">${ICON[ic]}<span>${esc(l)}</span></button>`).join('')}</div></nav>`}
+
+// ---------- 管理画面 ----------
+function adminView(a){
+  const T=[['home','状況','home'],['reply','返事','reply'],['plan','配車','car'],['plans','計画','doc'],['roster','名簿','list']];
+  if(!T.some(t=>t[0]===S.tab))S.tab='home';
+  const body={home:aHome,reply:aReply,plan:aPlan,plans:adminPlans,roster:aRoster}[S.tab]();
+  return head('管理画面',a.name)+`<div class="wrap">${S.stale?'<div class="banner real" style="font-size:14px">データにまだつながっていません。表示が古いかもしれません。</div>':''}${modeBanner(true)}${body}</div>`+tabs(T);
+}
+function aHome(){
+  const e=ev();const roster=R();
+  if(!roster.residents.length&&!roster.supporters.length){
+    return`<div class="card hl"><h3>はじめに</h3><p class="muted">名簿がまだありません。試すための架空の名簿(要支援者200人、移送サポーター50人、避難生活サポーター50人、福祉施設12か所)を作れます。</p><button class="btn wide" data-act="seed">架空の名簿を作る</button></div>`;
+  }
+  if(!e){
+    const hist=(S.history&&S.history.items||[]).slice(-5).reverse();
+    const last=hist[0];const fresh=last&&Date.now()-last.endedAt<30*60000;
+    return`${fresh?`<div class="card hl" style="margin-top:12px"><h3>訓練が終わりました(${hm(last.startedAt)}〜${hm(last.endedAt)})</h3><table class="t"><tr><td>全員の返事がそろうまで</td><td style="text-align:right"><b>${dur(last.allReplied&&last.allReplied-last.startedAt)}</b></td></tr><tr><td>マッチング完了まで</td><td style="text-align:right"><b>${dur(last.matchedAt&&last.matchedAt-last.startedAt)}</b></td></tr><tr><td>全員を届け終わるまで</td><td style="text-align:right"><b>${last.doneAt?dur(last.doneAt-last.startedAt):'途中で終了'}</b></td></tr><tr><td>訓練全体</td><td style="text-align:right"><b>${dur(last.endedAt-last.startedAt)}</b></td></tr></table><p class="note">結果は下の「これまでの訓練」に残ります。</p></div>`:''}<h2>発動</h2>
+    <div class="card"><p style="margin-top:0">発動すると、登録済みのサポーター全員に出務の確認が届きます(本番ではLINEで知らせます。この試作では送信しません)。</p>
+    <div class="row two"><button class="btn bad" data-act="start" data-mode="real">本番で発動</button><button class="btn" data-act="start" data-mode="drill">訓練を始める</button></div>
+    <p class="note">訓練では、発動からマッチング完了・全員の到着までにかかった時間を計ります。</p></div>
+    ${rosterSummary()}
+    ${hist.length?`<h2>これまでの訓練</h2><div class="list">${hist.map(h=>`<div class="li"><div class="main"><div class="name">${new Date(h.startedAt).toLocaleDateString('ja-JP')} ${hm(h.startedAt)} 発動</div><div class="muted small">返事がそろうまで ${dur(h.allReplied&&h.allReplied-h.startedAt)} / マッチング完了まで ${dur(h.matchedAt&&h.matchedAt-h.startedAt)} / 全員の到着まで ${dur(h.doneAt&&h.doneAt-h.startedAt)} / 訓練全体 ${dur(h.endedAt-h.startedAt)}</div></div></div>`).join('')}</div>`:''}`;
+  }
+  const {c,total}=counts();const sup=supporters();
+  const rep=sup.map(s=>replyOf(s.id));const y=rep.filter(r=>r&&r.a==='y').length,nn=rep.filter(r=>r&&r.a==='n').length,none=rep.filter(r=>!r).length;
+  let h='';
+  if(e.mode==='drill'){
+    const ar=allRepliedAt(),dn=doneAt();
+    h+=`<div class="card hl" style="text-align:center"><div class="muted">発動からの経過時間</div><div class="timer" id="timer" data-from="${e.startedAt}" data-stop="${dn||''}">${clock((dn||Date.now())-e.startedAt)}</div>
+    <table class="t" style="margin-top:10px"><tr><td>全員の返事がそろうまで</td><td style="text-align:right"><b>${ar?dur(ar-e.startedAt):'—'}</b></td></tr><tr><td>マッチング完了まで</td><td style="text-align:right"><b>${e.matchedAt?dur(e.matchedAt-e.startedAt):'—'}</b></td></tr><tr><td>全員を届け終わるまで</td><td style="text-align:right"><b>${dn?dur(dn-e.startedAt):'—'}</b></td></tr></table></div>`;
+  }
+  h+=`<h2>1. 出務の返事</h2><div class="stats"><div class="stat"><b>${y}</b><span>出務できる</span></div><div class="stat"><b>${nn}</b><span>出務できない</span></div><div class="stat ${none?'bad':''}"><b>${none}</b><span>返事がない</span></div></div>
+  ${none?`<button class="btn alt wide" data-tab="reply">返事がない人を確認する</button>`:''}`;
+  h+=`<h2>2. マッチング</h2>`;
+  if(!e.plan)h+=`<div class="card"><p style="margin-top:0">出務できる人で、中学校区ごとにペア・福祉車両・迎えの順番を決めます。</p><button class="btn wide" data-act="match">マッチングする</button></div>`;
+  else h+=`<div class="card"><div class="row"><span class="chip ok">${hm(e.plan.at)} 完了</span><span class="muted">${e.plan.runs.length}台が動きます</span></div><button class="btn alt wide" style="margin-top:10px" data-tab="plan">配車を見る</button></div>`;
+  if(e.plan){
+    const seg=[['delivered','var(--ok)'],['closed','#9a98a8'],['picked','var(--warn)'],['absent','var(--bad)'],['none','#e58b7f']];
+    h+=`<h2>3. 進み具合</h2><div class="card"><div class="bar">${seg.map(([k,col])=>c[k]?`<i style="width:${c[k]/total*100}%;background:${col}"></i>`:'').join('')}</div>
+    <div class="stats" style="margin-bottom:0"><div class="stat"><b>${c.delivered}</b><span>避難所に到着</span></div><div class="stat"><b>${c.picked}</b><span>乗車中</span></div><div class="stat"><b>${c.plan}</b><span>迎え待ち</span></div><div class="stat ${c.absent?'bad':''}"><b>${c.absent}</b><span>不在</span></div><div class="stat ${c.none?'bad':''}"><b>${c.none}</b><span>未手配</span></div><div class="stat"><b>${c.closed}</b><span>対応済み</span></div></div></div>`;
+    h+=absentList();
+    if(e.mode==='drill')h+=`<button class="btn ghost wide" data-act="advance">訓練: 全車両を1つ先へ進める</button><p class="note">サポーター役がいなくても流れを確かめられるよう、各車両の次の「乗せた/届けた」を代わりに押します。</p>`;
+  }
+  h+=`<h2>終了</h2><button class="btn ghost wide" data-act="end">${e.mode==='drill'?'訓練を終える':'発動を終える'}</button>`;
+  return h;
+}
+function rosterSummary(){
+  const r=R();const sup=supporters();
+  return`<h2>名簿</h2><div class="stats"><div class="stat"><b>${r.residents.length}</b><span>要支援者</span></div><div class="stat"><b>${sup.filter(s=>s.roles.includes('t')).length}</b><span>移送サポーター</span></div><div class="stat"><b>${sup.filter(s=>s.roles.includes('l')).length}</b><span>生活サポーター</span></div><div class="stat"><b>${r.facilities.reduce((a,f)=>a+(f.lend!==false?+f.n||0:0),0)}</b><span>貸せる福祉車両</span></div><div class="stat"><b>${shelters().filter(s=>s.open!==false).length}</b><span>開設する避難所</span></div><div class="stat"><b>${ZONES.length}</b><span>中学校区</span></div></div>`;
+}
+function absentList(){
+  const m=resState();const ab=[...m].filter(([,v])=>v.st==='absent'||v.st==='none');
+  if(!ab.length)return'';
+  return`<h2>対応が必要な人</h2><div class="list">${ab.map(([rid,v])=>{const r=resBy(rid);if(!r)return'';return`<div class="li"><div class="main"><div class="name">${esc(r.name)} <span class="chip bad">${ST_LABEL[v.st]}</span></div><div class="muted small">${esc(r.town)}(${esc(zoneOf(r.town))}) ${v.st==='none'?esc(v.why||''):'担当 '+esc(v.run.id)}</div>
+  <div class="row" style="margin-top:6px">${v.st==='absent'?`<button class="btn sm" data-act="retry" data-rid="${esc(rid)}">もう一度迎えに行く</button><button class="btn sm alt" data-act="close" data-rid="${esc(rid)}">対応済みにする</button>`:`<button class="btn sm alt" data-act="close" data-rid="${esc(rid)}">対応済みにする</button>`}${r.contact?`<a class="btn sm ghost" href="tel:${esc(String(r.contact).replace(/[^0-9]/g,''))}">緊急連絡先に電話</a>`:''}</div></div></div>`}).join('')}</div>`;
+}
+function aReply(){
+  const e=ev();
+  if(!e)return`<div class="empty">発動していないときは、返事の確認はありません。</div>`;
+  const f=S.sub.reply||'none';
+  const sup=supporters();
+  const rows=sup.filter(s=>{const r=replyOf(s.id);return f==='all'||(f==='none'?!r:r&&r.a===f)});
+  const cnt=k=>sup.filter(s=>{const r=replyOf(s.id);return k==='all'||(k==='none'?!r:r&&r.a===k)}).length;
+  return`<div class="seg">${[['none','返事なし'],['y','出務できる'],['n','できない'],['all','全員']].map(([k,l])=>`<button class="${f===k?'on':''}" data-sub="reply" data-v="${k}">${l} ${cnt(k)}</button>`).join('')}</div>
+  ${f==='none'&&rows.length?`<p class="note">返事がない人には電話で確認し、結果をボタンで入れてください。</p>${e.mode==='drill'?`<button class="btn ghost wide" data-act="autoreply">訓練: 返事がない人に自動で返事させる</button>`:''}`:''}
+  <div class="list">${rows.length?rows.map(s=>{const r=replyOf(s.id);return`<div class="li"><div class="main"><div class="name">${esc(s.name)} <span class="muted small">${esc(s.id)}</span></div>
+   <div class="row small" style="gap:4px;margin-top:2px">${roleChips(s)}${r?`<span class="chip ${r.a==='y'?'ok':'gray'}">${r.a==='y'?'出務できる':'できない'}</span><span class="muted">${hm(r.at)} ${r.via==='tel'?'電話で確認':r.via==='auto'?'自動(訓練)':'本人が回答'}</span>`:'<span class="chip bad">返事なし</span>'}</div>
+   ${r&&r.loc?`<div class="muted small">今いる場所: ${esc(r.loc)}</div>`:''}
+   <div class="row" style="margin-top:6px">${s.phone?`<a class="btn sm ghost" href="tel:${esc(s.phone.replace(/[^0-9]/g,''))}">電話 ${esc(s.phone)}</a>`:''}${!r||r.via!=='self'?`<button class="btn sm ok" data-act="tel" data-sid="${esc(s.id)}" data-a="y">電話で出務できる</button><button class="btn sm alt" data-act="tel" data-sid="${esc(s.id)}" data-a="n">できない</button>`:''}</div></div></div>`}).join(''):'<div class="empty">該当する人はいません</div>'}</div>`;
+}
+function roleChips(s){return(s.roles.includes('t')?'<span class="chip">移送</span>':'')+(s.roles.includes('l')?'<span class="chip ok">避難生活</span>':'')}
+function aPlan(){
+  const e=ev();
+  if(!e)return`<div class="empty">発動すると、ここにマッチングの結果が出ます。</div>`;
+  if(!e.plan)return`<div class="card" style="margin-top:14px"><p style="margin-top:0">まだマッチングしていません。</p><button class="btn wide" data-act="match">マッチングする</button></div>`;
+  const P=e.plan;const f=S.sub.plan||'runs';
+  let h=`<div class="row" style="margin-top:12px"><span class="chip ok">${hm(P.at)} にマッチング</span><span class="muted small">${P.runs.length}台 / 待機 ${P.waiting.length}人 / 未手配 ${P.unassigned.length}人</span></div>
+  <div class="seg">${[['runs','車両'],['map','地図'],['zones','校区'],['life','避難生活'],['rest','待機・未手配'],['ai','AIの見直し']].map(([k,l])=>`<button class="${f===k?'on':''}" data-sub="plan" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if(f==='ai'){h+=aiPanel(e)}else if(f==='map'){
+    const sel=S.sub.mrun||'';
+    h+=`<select class="in" data-act="maprun"><option value="">すべての車両</option>${P.runs.map(r=>`<option value="${esc(r.id)}" ${r.id===sel?'selected':''}>${esc(r.id)} ${esc(r.zone)}中学校区</option>`).join('')}</select>
+    <div class="card" style="padding:8px"><svg id="map" style="width:100%;height:380px;display:block;touch-action:manipulation" role="img" aria-label="マッチング結果の地図"></svg>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="mapPlay">${mapTimer?'止める':'再生'}</button><input type="range" id="mapT" min="0" max="1000" value="${S.mapT??0}" style="flex:1;accent-color:var(--kikyo)"><b id="mapClock" style="font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right"></b></div></div>
+    <p class="note">■ 福祉避難所 ◆ 車両を借りる福祉施設 ● 要支援者(色は担当校区)。線は車両の道順で、再生すると車両の動きを時刻順に見られます。位置は町名の代表点で、道は直線で結んでいます。${sel?'':'車両を1台選ぶと、迎えの順番の番号が出ます。'}</p>`;
+    if(sel){const r=P.runs.find(x=>x.id===sel);if(r)h+=runCard(r,true)}
+  }else if(f==='runs'){
+    const zf=S.sub.zone||'';
+    h+=`<select class="in" data-act="zonefilter"><option value="">すべての校区</option>${ZONES.map(z=>`<option ${z===zf?'selected':''}>${z}</option>`).join('')}</select>`;
+    P.runs.filter(r=>!zf||r.zone===zf).forEach(r=>h+=runCard(r,true));
+  }else if(f==='zones'){
+    h+=`<table class="t card"><tr><th>校区</th><th>運ぶ人</th><th>組</th><th>うち応援</th><th>終わる見込み</th></tr>${ZONES.map(z=>{const rs=P.runs.filter(r=>r.zone===z);const end=rs.length?Math.max(...rs.map(r=>runEnd(r).t)):0;return`<tr><td><span class="dot" style="background:${ZC[z]}"></span>${z}</td><td>${P.need[z]||0}人</td><td>${rs.length}</td><td>${rs.filter(r=>r.borrowed).length}</td><td>${end?hm(end):'—'}</td></tr>`}).join('')}</table>
+    <p class="note">「応援」は、隣の校区から回した組です。校区の隣り合いは「名簿 → 校区」で直せます。</p>`;
+  }else if(f==='life'){
+    const by={};P.life.forEach(l=>{(by[l.shid||'-']=by[l.shid||'-']||[]).push(l)});
+    h+=Object.keys(by).map(k=>{const sh=shelterBy(k);return`<div class="card"><h3>${sh?esc(sh.name):'行き先なし'}</h3>${by[k].map(l=>{const s=supBy(l.sid);return`<div class="small">${esc(s?s.name:l.sid)} <span class="muted">${esc(l.note)}</span></div>`}).join('')}</div>`}).join('')||'<div class="empty">出務する避難生活サポーターはいません</div>';
+  }else{
+    h+=`<h2>ペアや車両がなく待機する人</h2><div class="list">${P.waiting.map(w=>{const s=supBy(w.sid);return`<div class="li"><div class="main"><div class="name">${esc(s?s.name:w.sid)}</div><div class="muted small">${esc(w.why)}</div></div></div>`}).join('')||'<div class="empty">いません</div>'}</div>
+    <h2>迎えが決まっていない人</h2><div class="list">${P.unassigned.map(u=>{const r=resBy(u.rid);return`<div class="li"><div class="main"><div class="name">${esc(r?r.name:u.rid)}</div><div class="muted small">${esc(r?r.town:'')} ${esc(u.why)}</div></div></div>`}).join('')||'<div class="empty">いません</div>'}</div>
+    ${P.shChanged&&P.shChanged.length?`<h2>避難所を変えた人</h2><p class="note">登録した福祉避難所が開設されないため、近くの開設している避難所にしました。</p><div class="list">${P.shChanged.map(x=>{const r=resBy(x.rid);return`<div class="li"><div class="main">${esc(r?r.name:x.rid)} → ${esc((shelterBy(x.shid)||{}).name||'')}</div></div>`}).join('')}</div>`:''}`;
+  }
+  h+=`<button class="btn ghost wide" style="margin-top:14px" data-act="rematch">いまの返事でマッチングをやり直す</button><p class="note">やり直すと、まだ始まっていない便も含めて組み直します。サポーターの画面も切り替わります。</p>`;
+  return h;
+}
+function runCard(r,admin){
+  const f=facBy(r.fid)||{};const crew=r.crew.map(supBy);
+  const ids=r.trips.flatMap(tr=>tr.picks.map(p=>p.rid));const fin=ids.filter(id=>{const p=progOf(r,id);return p&&(p.s==='delivered'||p.s==='absent')}).length;
+  let h=`<details class="card" data-run="${esc(r.id)}" ${S.openRun&&S.openRun.has(r.id)?'open':''}><summary style="list-style:none;cursor:pointer"><div class="row"><span class="dot" style="background:${ZC[r.zone]}"></span><b>${esc(r.id)} ${esc(r.zone)}中学校区</b>${r.borrowed?`<span class="chip warn">${esc(r.home)}から応援</span>`:''}<span class="chip ${fin===ids.length?'ok':'gray'}" style="margin-left:auto">${fin} / ${ids.length}人</span></div>
+  <div class="muted small">車両: ${esc(f.name||'')}(${esc(f.town||'')}) / ${crew.map(s=>esc(s?s.name:'')).join('・')} / 終わる見込み ${hm(runEnd(r).t)}</div></summary>`;
+  h+=`<div class="stop"><div class="tm">${hm(r.get.t)}</div><div class="bd">${esc(f.name||'')}に集合して車を受け取る</div></div>`;
+  r.trips.forEach((tr,ti)=>{
+    h+=`<div class="row small" style="margin-top:8px"><b>${ti+1}便目</b><a href="${esc(gmapUrl(r,ti))}" target="_blank" rel="noopener">Googleマップで道順を開く</a></div>`;
+    tr.picks.forEach(pk=>{const p=resBy(pk.rid);const pr=progOf(r,pk.rid);const st=pr?pr.s:'plan';
+      h+=`<div class="stop"><div class="tm">${hm(pk.t)}</div><div class="bd"><b>${esc(p?p.name:pk.rid)}</b>さんを迎える ${p&&p.wc?'<span class="chip">車いす</span>':''} <span class="chip ${ST_CHIP[st]}">${ST_LABEL[st]}</span><div class="muted small">${esc(p?p.town:'')}</div>
+      ${admin&&st==='plan'?`<select class="in" style="margin-top:6px;min-height:38px;font-size:14px" data-act="move" data-rid="${esc(pk.rid)}" data-from="${esc(r.id)}"><option value="">別の車両に移す…</option>${ev().plan.runs.filter(x=>x.id!==r.id).map(x=>`<option value="${esc(x.id)}">${esc(x.id)} ${esc(x.zone)}</option>`).join('')}</select>`:''}</div></div>`});
+    tr.drops.forEach(d=>{const sh=shelterBy(d.shid)||{};h+=`<div class="stop"><div class="tm">${hm(d.t)}</div><div class="bd">${esc(sh.name||'')}で降ろす(${d.rids.map(id=>esc((resBy(id)||{}).name||id)).join('、')})</div></div>`});
+  });
+  return h+'</details>';
+}
+function aRoster(){
+  const f=S.sub.roster||'res';
+  let h=`<div class="seg">${[['res','要支援者'],['sup','サポーター'],['fac','福祉施設'],['shel','避難所'],['zone','校区']].map(([k,l])=>`<button class="${f===k?'on':''}" data-sub="roster" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const r=R();
+  if(f==='res'){
+    h+=`<div class="row"><button class="btn sm" data-act="edit" data-kind="res" data-id="">+ 追加</button><span class="muted small">${r.residents.length}人</span></div>`;
+    h+=`<div class="list">${r.residents.slice(0,S.sub.more?9999:60).map(x=>`<div class="li click" data-act="edit" data-kind="res" data-id="${esc(x.id)}"><div class="main"><div class="name">${esc(x.name)} <span class="muted small">${esc(x.id)}</span></div><div class="muted small">${esc(x.town)}(${esc(zoneOf(x.town))}) → ${esc((shelterBy(x.shelter)||{}).name||'避難所未登録')}</div></div>${x.wc?'<span class="chip">車いす</span>':''}</div>`).join('')}</div>${r.residents.length>60&&!S.sub.more?'<button class="btn alt wide" data-act="more">すべて表示</button>':''}`;
+  }else if(f==='sup'){
+    const sup=supporters();
+    h+=`<div class="row"><button class="btn sm" data-act="edit" data-kind="sup" data-id="">+ 追加</button><span class="muted small">${sup.length}人</span></div>`;
+    h+=`<div class="list">${sup.map(x=>`<div class="li click" data-act="edit" data-kind="sup" data-id="${esc(x.id)}"><div class="main"><div class="name">${esc(x.name)} <span class="muted small">${esc(x.id)}</span></div><div class="muted small">${x.roles.includes('t')?'訪問できる校区: '+esc((x.zones||[]).join('・')||'未登録'):''}${x.roles.includes('l')?' 行く避難所: '+esc((shelterBy(x.shelter)||{}).name||'未登録'):''}</div></div><div>${roleChips(x)}</div></div>`).join('')}</div>`;
+  }else if(f==='fac'){
+    h+=`<p class="note">施設の画面ができるまでは、今日貸せる台数を課がここで入力します。</p><div class="row"><button class="btn sm" data-act="edit" data-kind="fac" data-id="">+ 追加</button></div>`;
+    h+=`<div class="list">${r.facilities.map(x=>`<div class="li click" data-act="edit" data-kind="fac" data-id="${esc(x.id)}"><div class="main"><div class="name">${esc(x.name)}</div><div class="muted small">${esc(x.town)}(${esc(zoneOf(x.town))}) / ${x.n}台 / 車いす${x.wc}・一般${x.gen}席</div></div><span class="chip ${x.lend!==false?'ok':'gray'}">${x.lend!==false?'貸せる':'貸せない'}</span></div>`).join('')}</div>`;
+  }else if(f==='shel'){
+    h+=`<p class="note">開設しない避難所を選ぶと、そこへ行く人は近くの開設している避難所に変わります。</p>`;
+    h+=`<div class="list">${shelters().map(x=>`<div class="li click" data-act="edit" data-kind="shel" data-id="${esc(x.id)}"><div class="main"><div class="name">${esc(x.name)}</div><div class="muted small">受け入れ上限 ${x.cap?esc(x.cap)+'人':'未設定'}</div></div><span class="chip ${x.open!==false?'ok':'gray'}">${x.open!==false?'開設':'開設しない'}</span></div>`).join('')}</div>`;
+  }else{
+    const A=adj();
+    h+=`<p class="note">町名と中学校区の対応は、福知山市「学校教育改革推進プログラム」(2011年)の通学区域をもとにしています。隣り合う校区は、サポーターが足りないときに応援を回す先です(仮の案)。</p>`;
+    h+=ZONES.map(z=>`<div class="card"><h3><span class="dot" style="background:${ZC[z]}"></span>${z}中学校区 <span class="muted small">${TOWNS.filter(t=>t[3]===z).length}町</span></h3><div class="muted small">隣の校区</div><div class="checks">${ZONES.filter(x=>x!==z).map(x=>`<label class="${(A[z]||[]).includes(x)?'on':''}"><input type="checkbox" data-act="adj" data-z="${z}" data-x="${x}" ${(A[z]||[]).includes(x)?'checked':''}>${x}</label>`).join('')}</div>
+    <details style="margin-top:8px"><summary class="small">町名を見る</summary><p class="small">${TOWNS.filter(t=>t[3]===z).map(t=>esc(t[0])).join('、')}</p></details></div>`).join('');
+  }
+  h+=`<h2>データ</h2><div class="card"><button class="btn ghost wide" data-act="seed">架空の名簿を作り直す</button><p class="note">いまの名簿は消えて、新しい架空の名簿に置き換わります。</p></div>`;
+  return h;
+}
+
+// ---------- サポーター画面 ----------
+function supporterView(s){
+  const T=[['home','今日の動き','go'],['me','登録内容','user']];
+  if(!T.some(t=>t[0]===S.tab))S.tab='home';
+  return head('サポーター',s.name+' さん')+`<div class="wrap">${modeBanner()}${S.tab==='me'?sMe(s):sHome(s)}</div>`+tabs(T);
+}
+function sHome(s){
+  const e=ev();
+  if(!e)return`<div class="card" style="margin-top:14px"><h3>いまは平常時です</h3><p class="muted" style="margin:0">個別避難計画が発動されると、LINEでお知らせが届きます。お知らせのリンクからこの画面を開き、出務できるかを答えてください。</p></div>
+  <div class="card"><h3>登録内容</h3>${s.roles.includes('t')?`<div class="small">訪問できる中学校区: <b>${esc((s.zones||[]).join('・')||'未登録')}</b></div>`:''}${s.roles.includes('l')?`<div class="small">行く福祉避難所: <b>${esc((shelterBy(s.shelter)||{}).name||'未登録')}</b></div>`:''}<button class="btn alt wide" style="margin-top:10px" data-tab="me">登録内容を直す</button></div>`;
+  const r=replyOf(s.id);
+  if(!r){
+    return`<div class="card hl" style="margin-top:14px"><div class="big">出務できますか?</div><p class="muted">${e.mode==='drill'?'これは訓練です。':''}${hm(e.startedAt)} に個別避難計画が発動されました。</p>
+    <label class="f" for="loc">いまいる場所(自宅なら空欄のまま)</label><select class="in" id="loc">${townOptions('', '自宅にいる')}</select>
+    <div class="row two" style="margin-top:14px"><button class="btn ok" data-act="answer" data-a="y">出務できる</button><button class="btn alt" data-act="answer" data-a="n">出務できない</button></div></div>`;
+  }
+  if(r.a==='n')return`<div class="card" style="margin-top:14px"><h3>「出務できない」と回答しました</h3><p class="muted">${hm(r.at)} ${r.via==='tel'?'(電話で確認)':''}</p><button class="btn alt wide" data-act="reanswer">出務できるようになった</button></div>`;
+  const P=e.plan;
+  if(!P)return`<div class="card hl" style="margin-top:14px"><h3>出務ありがとうございます</h3><p class="muted" style="margin:0">いま、組み合わせを決めています。決まるとこの画面に行き先が出ます。${r.loc?`<br>いまいる場所: ${esc(r.loc)}`:''}</p></div>`;
+  const run=P.runs.find(x=>x.crew.includes(s.id));
+  if(run)return sRun(s,run);
+  const life=P.life.find(x=>x.sid===s.id);
+  if(life){const sh=shelterBy(life.shid);return`<div class="card hl" style="margin-top:14px"><div class="muted">行き先</div><div class="big">${esc(sh?sh.name:'未定(課から連絡します)')}</div><p class="muted small">${esc(life.note)}</p><p style="margin-bottom:0">避難所に直行して、受け入れの準備をお願いします。</p></div>${sh?shelterArrivals(sh):''}`}
+  const w=P.waiting.find(x=>x.sid===s.id);
+  return`<div class="card" style="margin-top:14px"><h3>待機をお願いします</h3><p class="muted" style="margin:0">${esc(w?w.why:'今回は担当がありません')}。状況が変わったら、課から連絡します。</p></div>`;
+}
+function shelterArrivals(sh){
+  const e=ev();const list=[];e.plan.runs.forEach(r=>r.trips.forEach(tr=>tr.drops.filter(d=>d.shid===sh.id).forEach(d=>d.rids.forEach(id=>list.push({id,t:d.t,r})))));
+  if(!list.length)return'';list.sort((a,b)=>a.t-b.t);
+  return`<h2>この避難所に来る人(${list.length}人)</h2><p class="note">支援に要る部分は、避難所を閉じるまで見られます。</p><div class="list">${list.map(x=>{const p=resBy(x.id);const pr=progOf(x.r,x.id);const st=pr?pr.s:'plan';return`<div class="li" style="align-items:flex-start"><div class="main"><div class="name">${esc(p?p.name:x.id)} ${p&&p.wc?'<span class="chip">車いす</span>':''}</div><div class="muted small">到着の見込み ${hm(x.t)}</div>${excerptBox(planExcerptL(x.id),'避難所での支援(個別避難計画から)')}</div><span class="chip ${ST_CHIP[st]}">${ST_LABEL[st]}</span></div>`}).join('')}</div>`;
+}
+function sRun(s,run){
+  const f=facBy(run.fid)||{};const mate=supBy(run.crew.find(x=>x!==s.id));
+  let h=`<div class="card hl" style="margin-top:14px"><div class="muted">集合場所(${hm(run.get.t)}ごろ)</div><div class="big">${esc(f.name||'')}</div><div class="muted small">${esc(f.town||'')} ${esc(f.addr||'')}</div>
+  <div style="margin-top:10px">ペア: <b>${esc(mate?mate.name:'')}</b> さん ${mate&&mate.phone?`<a href="tel:${esc(mate.phone.replace(/[^0-9]/g,''))}">${esc(mate.phone)}</a>`:''}</div>
+  <div class="muted small">担当: ${esc(run.zone)}中学校区${run.borrowed?`(${esc(run.home)}から応援)`:''}</div></div>`;
+  h+=`<h2>運行スケジュール</h2>`;
+  const tripDone=tr=>tr.picks.every(pk=>{const p=progOf(run,pk.rid);return p&&(p.s==='delivered'||p.s==='absent')});
+  let cur=run.trips.findIndex(tr=>!tripDone(tr));
+  const doneN=cur<0?run.trips.length:cur;
+  if(cur<0)h+=`<div class="card" style="text-align:center"><div class="big">すべての便が終わりました</div><p class="muted" style="margin-bottom:0">ありがとうございました。車を${esc(f.name||'')}に返してください。</p></div>`;
+  if(doneN)h+=`<p class="muted small">済んだ便: ${doneN}便</p>`;
+  run.trips.forEach((tr,i)=>{
+    if(i<doneN)return;
+    if(i>cur){h+=`<details class="card"><summary><b>${i+1}便目</b> <span class="muted small">${hm(tr.picks[0].t)}〜 ${tr.picks.map(pk=>esc((resBy(pk.rid)||{}).name||pk.rid)).join('、')}</span></summary>${tr.drops.map(d=>`<div class="small muted" style="margin-top:6px">${hm(d.t)} ${esc((shelterBy(d.shid)||{}).name||'')}で降ろす</div>`).join('')}</details>`;return}
+    h+=`<div class="card hl"><h3>${i+1}便目(いまの便)</h3><a class="btn sm ghost" href="${esc(gmapUrl(run,i))}" target="_blank" rel="noopener">Googleマップで道順を開く</a>`;
+    tr.picks.forEach(pk=>{const p=resBy(pk.rid)||{};const pr=progOf(run,pk.rid);const st=pr?pr.s:'plan';const show=st==='plan'||st==='picked'||st==='absent';
+      h+=`<div class="stop"><div class="tm">${hm(pk.t)}</div><div class="bd"><div><b>${esc(p.name||pk.rid)}</b> さん <span class="chip ${ST_CHIP[st]}">${ST_LABEL[st]}</span></div>
+      ${show?`<div class="muted small">${esc(p.town||'')} ${esc(p.addr||'')}</div>${planOf(pk.rid)?excerptBox(planExcerptT(pk.rid),'個別避難計画(運ぶのに必要な部分)'):planBox(p)}`:'<div class="muted small">運び終わったため、計画の表示を終えました。</div>'}
+      ${st==='plan'?`<div class="row two" style="margin-top:8px"><button class="btn ok" data-act="prog" data-run="${esc(run.id)}" data-rid="${esc(pk.rid)}" data-s="picked">乗せた</button><button class="btn bad" data-act="prog" data-run="${esc(run.id)}" data-rid="${esc(pk.rid)}" data-s="absent">不在だった</button></div>`:''}
+      ${st==='picked'||st==='absent'?`<button class="btn sm ghost" style="margin-top:6px" data-act="prog" data-run="${esc(run.id)}" data-rid="${esc(pk.rid)}" data-s="">取り消す</button>`:''}</div></div>`});
+    tr.drops.forEach(d=>{const sh=shelterBy(d.shid)||{};const onb=d.rids.filter(id=>{const pr=progOf(run,id);return pr&&pr.s==='picked'});const done=d.rids.every(id=>{const pr=progOf(run,id);return pr&&(pr.s==='delivered'||pr.s==='absent')});
+      h+=`<div class="stop"><div class="tm">${hm(d.t)}</div><div class="bd"><div><b>${esc(sh.name||'')}</b>で降ろす</div><div class="muted small">${d.rids.map(id=>esc((resBy(id)||{}).name||id)).join('、')}</div>
+      ${onb.length?`<button class="btn wide" style="margin-top:8px" data-act="deliver" data-run="${esc(run.id)}" data-rids="${esc(onb.join(','))}">届けた</button>`:done?'<span class="chip ok">完了</span>':''}</div></div>`});
+    h+='</div>';
+  });
+  return h;
+}
+function planBox(p){
+  const pl=p.plan||{};
+  const rows=[['必要な配慮',pl.care],['付き添い',pl.escort],['気をつけること',pl.notes],['緊急連絡先',p.contact]].filter(x=>x[1]);
+  if(!rows.length)return'';
+  return`<details class="plan"><summary>個別避難計画(運ぶのに必要な部分)</summary><dl style="margin:8px 0 0">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>`;
+}
+function sMe(s){
+  const sh=shelters();
+  return`<h2>登録内容</h2><div class="card">
+  <div class="muted small">ID ${esc(s.id)} ${roleChips(s)}</div>
+  <label class="f" for="me-phone">電話番号</label><input class="in" id="me-phone" inputmode="tel" value="${esc(s.phone||'')}">
+  <label class="f" for="me-line">LINEの表示名</label><input class="in" id="me-line" value="${esc(s.line||'')}">
+  <label class="f" for="me-mail">メール</label><input class="in" id="me-mail" inputmode="email" value="${esc(s.email||'')}">
+  <label class="f" for="me-home">自宅の町名</label><select class="in" id="me-home">${townOptions(s.home,'選んでください')}</select>
+  ${s.roles.includes('t')?`<label class="f">訪問できる中学校区(いくつでも)</label><div class="checks">${ZONES.map(z=>`<label class="${(s.zones||[]).includes(z)?'on':''}"><input type="checkbox" name="me-z" value="${z}" ${(s.zones||[]).includes(z)?'checked':''}>${z}</label>`).join('')}</div>`:''}
+  ${s.roles.includes('l')?`<label class="f" for="me-shel">行く福祉避難所</label><select class="in" id="me-shel"><option value="">選んでください</option>${sh.map(x=>`<option value="${esc(x.id)}" ${x.id===s.shelter?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
+  <button class="btn wide" style="margin-top:16px" data-act="saveme">保存する</button></div>
+  <p class="note">名前と役割を変えるときは、包括ケア推進課に連絡してください。</p>`;
+}
+
+// ---------- 名簿の編集シート ----------
+function openSheet(kind,id){
+  const r=R();let x,html='';
+  if(kind==='res'){x=r.residents.find(o=>o.id===id)||{id:nextId('Y',r.residents),name:'',town:'',addr:'',wc:false,transport:true,shelter:'',contact:'',plan:{}};const pl=x.plan||{};
+    html=`<h3>要支援者${id?'':'を追加'}</h3><div class="muted small">ID ${esc(x.id)}</div>
+    ${fld('name','名前',x.name)}${sel('town','町名',townOptions(x.town,'選んでください'))}${fld('addr','番地など',x.addr)}
+    ${sel('shelter','行き先の福祉避難所',`<option value="">選んでください</option>`+shelters().map(s=>`<option value="${esc(s.id)}" ${s.id===x.shelter?'selected':''}>${esc(s.name)}</option>`).join(''))}
+    ${chk('wc','車いすで乗る',x.wc)}${chk('transport','移送マッチングの対象',x.transport!==false)}
+    <h3 style="margin-top:16px">個別避難計画(サポーターに見せる部分)</h3><p class="note">個別避難計画を作った人は、「計画」の画面で直してください。計画を保存すると、車いす・行き先・移送の対象はここに上書きされます。</p>${fld('care','必要な配慮',pl.care)}${fld('escort','付き添い',pl.escort)}${fld('notes','気をつけること',pl.notes)}${fld('contact','緊急連絡先',x.contact)}`;
+  }else if(kind==='sup'){x=supporters().find(o=>o.id===id)||{id:'',name:'',roles:['t'],zones:[],home:'',shelter:'',phone:'',line:'',email:''};
+    html=`<h3>サポーター${id?'':'を追加'}</h3>${id?`<div class="muted small">ID ${esc(x.id)}</div>`:''}
+    ${fld('name','名前',x.name)}${sel('sex','性別',['','男性','女性','その他'].map(o=>`<option value="${o}" ${o===sexOf(x)?'selected':''}>${o||'登録しない'}</option>`).join(''))}${chk('rt','移送サポーター',x.roles.includes('t'))}${chk('rl','避難生活サポーター',x.roles.includes('l'))}
+    ${sel('home','自宅の町名',townOptions(x.home,'選んでください'))}${fld('phone','電話番号',x.phone)}${fld('line','LINEの表示名',x.line)}
+    <label class="f">訪問できる中学校区(移送)</label><div class="checks">${ZONES.map(z=>`<label class="${(x.zones||[]).includes(z)?'on':''}"><input type="checkbox" name="sh-z" value="${z}" ${(x.zones||[]).includes(z)?'checked':''}>${z}</label>`).join('')}</div>
+    ${sel('shelter','行く福祉避難所(避難生活)',`<option value="">なし</option>`+shelters().map(s=>`<option value="${esc(s.id)}" ${s.id===x.shelter?'selected':''}>${esc(s.name)}</option>`).join(''))}
+    <label class="f" for="sh-newpw">パスワードを設定し直す(空欄なら変えない)</label><input class="in" id="sh-newpw" type="password" autocomplete="new-password">`;
+  }else if(kind==='fac'){x=r.facilities.find(o=>o.id===id)||{id:nextId('F',r.facilities),name:'',town:'',addr:'',n:1,wc:1,gen:3,lend:true};
+    html=`<h3>福祉施設${id?'':'を追加'}</h3>${fld('name','名前',x.name)}${sel('town','町名',townOptions(x.town,'選んでください'))}${fld('addr','番地など',x.addr)}
+    ${fld('n','福祉車両の台数',x.n,'number')}${fld('wc','1台の車いす席',x.wc,'number')}${fld('gen','1台の一般席(サポーター2人を含む)',x.gen,'number')}${chk('lend','今日は車両を貸せる',x.lend!==false)}`;
+  }else if(kind==='shel'){x=shelters().find(o=>o.id===id);if(!x)return;
+    html=`<h3>${esc(x.name)}</h3>${chk('open','開設する',x.open!==false)}${fld('cap','受け入れ上限(人)',x.cap||'','number')}`;
+  }
+  S.sheetOpen={kind,id,x};
+  const d=document.createElement('div');d.className='sheet';d.id='sheet';
+  d.innerHTML=`<div class="pane" role="dialog" aria-modal="true">${html}<div class="row two" style="margin-top:18px"><button class="btn alt" data-act="sheet-close">閉じる</button><button class="btn" data-act="sheet-save">保存する</button></div>${id&&kind!=='shel'?`<button class="btn ghost wide sm" style="margin-top:10px;color:var(--bad)" data-act="sheet-del">この${kind==='res'?'人':kind==='sup'?'人':'施設'}を名簿から消す</button>`:''}</div>`;
+  d.addEventListener('click',e=>{if(e.target===d)closeSheet()});
+  document.body.appendChild(d);
+}
+function fld(k,l,v,type){return`<label class="f" for="sh-${k}">${l}</label><input class="in" id="sh-${k}" ${type==='number'?'type="number" inputmode="numeric" min="0"':''} value="${esc(v??'')}">`}
+function sel(k,l,opts){return`<label class="f" for="sh-${k}">${l}</label><select class="in" id="sh-${k}">${opts}</select>`}
+function chk(k,l,v){return`<label class="f" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="sh-${k}" ${v?'checked':''} style="width:20px;height:20px;accent-color:var(--kikyo)">${l}</label>`}
+document.addEventListener('toggle',e=>{const r=e.target&&e.target.dataset&&e.target.dataset.run;if(!r)return;S.openRun=S.openRun||new Set();e.target.open?S.openRun.add(r):S.openRun.delete(r)},true);
+function closeSheet(){const d=$('sheet');if(d)d.remove();S.sheetOpen=null;render(true)}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(S.dirty&&!S.sheetOpen)render()},0));
+function nextId(p,list){let n=0;list.forEach(o=>{const m=String(o.id).match(/\d+$/);if(m)n=Math.max(n,+m[0])});return p+String(n+1).padStart(3,'0')}
+function v(k){const e=$('sh-'+k);return e?(e.type==='checkbox'?e.checked:e.value.trim()):undefined}
+async function sheetSave(del){
+  const {kind,id,x}=S.sheetOpen;const r=JSON.parse(JSON.stringify(R()));const now=Date.now();
+  if(kind==='res'){const o={...x,name:v('name')||x.id,town:v('town'),addr:v('addr'),shelter:v('shelter'),wc:v('wc'),transport:v('transport'),contact:v('contact'),plan:{care:v('care'),escort:v('escort'),notes:v('notes')}};
+    r.residents=r.residents.filter(a=>a.id!==x.id);if(!del)r.residents.push(o);r.residents.sort((a,b)=>a.id.localeCompare(b.id))}
+  else if(kind==='sup'){const roles=[v('rt')&&'t',v('rl')&&'l'].filter(Boolean);if(!roles.length&&!del)return toast('役割を1つ以上選んでください');
+    const zones=[...document.querySelectorAll('input[name="sh-z"]:checked')].map(e=>e.value);
+    const sid=x.id||nextId(roles[0]==='t'?'T':'L',r.supporters.filter(s=>s.id[0]===(roles[0]==='t'?'T':'L')));
+    const o={id:sid,name:v('name')||sid,sex:v('sex'),roles,home:v('home'),phone:v('phone'),line:v('line'),email:x.email||'',zones,shelter:v('shelter'),updatedAt:now};
+    r.supporters=r.supporters.filter(a=>a.id!==sid);if(!del)r.supporters.push(o);r.supporters.sort((a,b)=>a.id.localeCompare(b.id));
+    const np=v('newpw');if(np&&!del){if(np.length<4)return toast('パスワードは4文字以上にしてください');await setPw(sid,np)}}
+  else if(kind==='fac'){const o={...x,name:v('name')||x.id,town:v('town'),addr:v('addr'),n:+v('n')||0,wc:+v('wc')||0,gen:+v('gen')||0,lend:v('lend')};
+    r.facilities=r.facilities.filter(a=>a.id!==x.id);if(!del)r.facilities.push(o)}
+  else if(kind==='shel'){r.shelters=shelters().map(s=>s.id===x.id?{...s,open:v('open'),cap:+v('cap')||0}:s)}
+  r.updatedAt=now;
+  closeSheet();await save('sys/roster',r);toast(del?'消しました':'保存しました');
+}
+
+// ===== 架空データ =====
+function seed(){
+  const rnd=rng(20261214);const pick=a=>a[Math.floor(rnd()*a.length)];
+  const SEI=['青木','石田','上田','大西','岡本','川口','北村','小林','坂本','清水','田中','谷口','中川','西田','野村','橋本','藤井','前田','松本','村上','森','山口','山本','吉田','渡辺','井上','木村','中村','林','福井'];
+  const MEI_F=['ハナ','トメ','キヨ','フミ','ヨシ','ミツ','ハル','チヨ','シズ','カズ','久子','節子','和子','幸子','洋子'];
+  const MEI_M=['一郎','茂','勇','清','実','進','勝','正男','博','武','隆','健二','誠','修','豊'];
+  const MEI_S=['大輔','直樹','美咲','彩','健太','由美','翔太','恵','拓也','真由美','亮','香織','悠','智子','聡'];
+  const towns=TOWNS.map(t=>t[0]);
+  const urban=['桃映','南陵','成和','日新','六人部'];
+  const W=TOWNS.map(t=>urban.includes(t[3])?3:1);const sumW=W.reduce((a,b)=>a+b,0);
+  const wTown=()=>{let x=rnd()*sumW;for(let i=0;i<TOWNS.length;i++){x-=W[i];if(x<=0)return TOWNS[i][0]}return TOWNS[0][0]};
+  const shel=SHELTERS0.map(s=>({...s,open:true,cap:0}));
+  const near=t=>{const g=townOf(t);return shel.reduce((a,b)=>dist(g,a)<=dist(g,b)?a:b).id};
+  const CARE=['車いすを使用','杖で歩く(段差に介助が必要)','目が不自由','耳が聞こえにくい(筆談)','認知症があり、声かけが必要','人工透析を受けている','酸素ボンベを使用'];
+  const NOTE=['玄関に段差があります','常用薬を持って出ます','犬を飼っています(同行は要相談)','夜間は家族が不在です','2階の寝室にいることが多いです','補聴器を使っています',''];
+  const ESC=['家族が付き添えない','家族1人が同乗を希望','不要'];
+  const residents=[];
+  for(let i=1;i<=200;i++){const t=wTown();const wc=rnd()<.35;const f=rnd()<.6;
+    residents.push({id:'Y'+String(i).padStart(3,'0'),name:`${pick(SEI)} ${f?pick(MEI_F):pick(MEI_M)}(架空)`,town:t,addr:`${1+Math.floor(rnd()*300)}番地`,wc,transport:true,shelter:near(t),
+      contact:`家族(架空) 090-0000-${String(1000+Math.floor(rnd()*9000))}`,plan:{care:wc?'車いすを使用':pick(CARE.slice(1)),escort:pick(ESC),notes:pick(NOTE)}})}
+  const A=ADJ0;const supporters=[];
+  for(let i=1;i<=50;i++){const t=wTown();const z=zoneOf(t);const zs=[z];if(rnd()<.45)zs.push(pick(A[z]));if(rnd()<.15)zs.push(pick(A[z]));
+    const both=i>40;supporters.push({id:'T'+String(i).padStart(3,'0'),name:`${pick(SEI)} ${pick(MEI_S)}(架空)`,roles:both?['t','l']:['t'],home:t,sex:'',zones:[...new Set(zs)],shelter:both?near(t):'',phone:`090-0000-${String(2000+i)}`,line:'',email:'',updatedAt:0})}
+  for(let i=1;i<=40;i++){const t=wTown();supporters.push({id:'L'+String(i).padStart(3,'0'),name:`${pick(SEI)} ${pick(MEI_S)}(架空)`,roles:['l'],home:t,sex:'',zones:[],shelter:rnd()<.9?near(t):'',phone:`090-0000-${String(3000+i)}`,line:'',email:'',updatedAt:0})}
+  // 架空の福祉施設12か所(校区ごとに散らす)
+  const fz=['桃映','南陵','南陵','成和','成和','日新','日新','六人部','川口','三和','夜久野','大江'];
+  const facilities=fz.map((z,i)=>{const ts=TOWNS.filter(t=>t[3]===z);const t=ts[Math.floor(rnd()*ts.length)][0];return{id:'F'+String(i+1).padStart(2,'0'),name:`福祉施設${String.fromCharCode(65+i)}(架空)`,town:t,addr:'',n:1,wc:1,gen:3,lend:true}});
+  supporters.forEach(s=>s.sex=sexOf(s));
+  return{residents,supporters,facilities,shelters:shel,admins:[ADMIN0],adj:ADJ0,settings:SET0,updatedAt:Date.now()};
+}
+
+// ===== 個別避難計画(管理・編集)=====
+// 選択肢は仮(本物の選択肢が分かったら差し替える)
+const OPT={
+  timing:['警戒レベル3 高齢者等避難発令時','警戒レベル4 避難指示発令時','市から連絡があったとき'],
+  care:['非該当','要支援1','要支援2','要介護1','要介護2','要介護3','要介護4','要介護5','申請中'],
+  techo:['なし','身体障害者手帳','療育手帳','精神障害者保健福祉手帳'],
+  house:['高齢者、若しくは障害のある人の一人だけの世帯','高齢者のみの世帯','日中は一人になる','家族と同居'],
+  body:['要介護3以上','身体障害','知的障害','精神障害','難病','認知症','医療的ケアが必要','寝たきり'],
+  support:['近隣に、家族や支援者がいない','家族が遠方に住んでいる','近隣に支援者がいる'],
+  tools:['車いす','ストレッチャー','歩行器','杖','ベッド','ポータブルトイレ','おむつ','酸素','吸引器'],
+  family:['なし','少しある','ある'],
+  means:['福祉車両','自家用車','徒歩','タクシー','その他'],
+  helper:['移送サポーター','家族','近所の人','自治会・民生委員','施設職員','なし'],
+  sex:['男性','女性','その他'],
+  live:['同居','別居']
+};
+const M5_LABEL='※すでに避難できない状況になった場合';
+const MGR0=[
+  ['C001','ケアマネジャー','居宅介護支援事業所あおぞら(架空)','石田 恵'],['C002','ケアマネジャー','居宅介護支援事業所さくら(架空)','上田 亮'],
+  ['C003','ケアマネジャー','居宅介護支援事業所ゆらがわ(架空)','大西 香織'],['C004','ケアマネジャー','居宅介護支援事業所ひだまり(架空)','岡本 拓也'],
+  ['C005','ケアマネジャー','居宅介護支援事業所こもれび(架空)','北村 智子'],['C006','ケアマネジャー','居宅介護支援事業所みどり(架空)','小林 悠'],
+  ['C007','ケアマネジャー','居宅介護支援事業所かがやき(架空)','坂本 聡'],['C008','相談支援専門員','相談支援事業所つばさ(架空)','清水 由美'],
+  ['C009','相談支援専門員','相談支援事業所はばたき(架空)','谷口 翔太'],['C010','相談支援専門員','相談支援事業所ともに(架空)','中川 美咲']
+].map(([id,kind,org,person],i)=>({id,kind,org,person,name:`${person}(${kind})`,tel:`0773-00-${String(1001+i)}`}));
+function managers(){return R().managers||[]}
+function mgrBy(id){return managers().find(m=>m.id===id)}
+function planOf(rid){return S.plans[rid]||null}
+function isShelterId(x){return!!shelterBy(x)}
+function emptyMethod(){return{dest:'',destText:'',means:'',helper:'',items:'',escort:'',note:''}}
+function newPlanData(){return{created:new Date().toISOString().slice(0,10),
+  sw:{timing:[],other:''},risk:{jichikai:'',risks:'',past:''},
+  methods:[emptyMethod(),emptyMethod(),emptyMethod(),emptyMethod(),{...emptyMethod(),destText:'自宅の安全な場所',means:'徒歩',helper:'なし'}],
+  home:{floors:'',bedroom:'',adl:''},basic:{kana:'',birth:'',sex:'',phone:'',household:''},
+  reason:{care:'',techo:'',house:[],body:[],support:[]},need:{want:'',tools:[],family:''},
+  contacts:{intent:{live:'',rel:'',name:'',tel:''},em1:{live:'',rel:'',name:'',tel:''},em2:{live:'',rel:'',name:'',tel:''},other:''},
+  manager:'',relOther:'',other:''}}
+function ageOf(b){if(!b)return'';const d=new Date(b);if(isNaN(d))return'';const n=new Date();let a=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;return a}
+function ymd(ms){if(!ms)return'—';const d=new Date(ms);return`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`}
+function jdate(s){if(!s)return'—';const d=new Date(s);return isNaN(d)?s:ymd(d.getTime())}
+function isOld(p){return p&&Date.now()-(p.updatedAt||0)>365*864e5}
+// 計画から、マッチングで使う値を読み取る
+function derive(d){const m=d.methods[0]||{};const sh=isShelterId(m.dest)?m.dest:'';
+  return{shelter:sh,transport:!!sh&&m.means==='福祉車両'&&m.helper==='移送サポーター',wc:(d.need.tools||[]).includes('車いす')}}
+function destName(m){return isShelterId(m.dest)?shelterBy(m.dest).name:(m.destText||'')}
+function canSeePlan(rid){const me=S.me;if(isAdmin())return true;const p=planOf(rid);return!!(p&&p.d.manager===me)}
+function isAdmin(){return!!((R().admins||[ADMIN0]).find(a=>a.id===S.me)||S.me===ADMIN0.id)}
+function getP(o,path){return path.split('.').reduce((a,k)=>a==null?a:a[k],o)}
+function setP(o,path,val){const ks=path.split('.');let x=o;ks.slice(0,-1).forEach(k=>x=x[k]);x[ks[ks.length-1]]=val}
+
+// ---------- 一覧 ----------
+function planList(){
+  const admin=isAdmin();const q=(S.sub.q||'').trim();const z=S.sub.pz||'';const f=S.sub.pf||'all';
+  let rows=R().residents.map(r=>({r,p:planOf(r.id)}));
+  if(!admin)rows=rows.filter(x=>x.p&&x.p.d.manager===S.me);
+  const base=rows.length;
+  if(q)rows=rows.filter(x=>(x.r.name+(x.p?x.p.d.basic.kana:'')+x.r.id+x.r.town).includes(q));
+  if(z)rows=rows.filter(x=>zoneOf(x.r.town)===z);
+  const F={all:['すべて',()=>true],tr:['移送の対象',x=>x.r.transport!==false],old:['1年以上更新なし',x=>!x.p||isOld(x.p)],nodest:['行き先が未定',x=>!x.p||!destName(x.p.d.methods[0])],none:['計画なし',x=>!x.p]};
+  if(!admin)delete F.none;
+  rows=rows.filter(F[f]?F[f][1]:()=>true);
+  const nOld=R().residents.filter(r=>{const p=planOf(r.id);return(admin||p&&p.d.manager===S.me)&&(!p||isOld(p))}).length;
+  let h='';
+  if(admin&&!Object.keys(S.plans).length&&R().residents.length)h+=`<div class="card hl"><h3>計画がまだありません</h3><p class="muted">名簿の要支援者${R().residents.length}人に、架空の個別避難計画と、担当のケアマネジャー・相談支援専門員(架空、ID C001〜C010)を作れます。</p><button class="btn wide" data-act="seedplans">架空の計画を作る</button></div>`;
+  if(!admin)h+=`<p class="note" style="margin-top:14px">あなたが担当する人の計画だけが表示されます。担当の付け替えは包括ケア推進課に連絡してください。</p>`;
+  h+=`<div class="stats"><div class="stat"><b>${base}</b><span>${admin?'要支援者':'担当する人'}</span></div><div class="stat ${nOld?'bad':''}"><b>${nOld}</b><span>1年以上更新なし</span></div><div class="stat"><b>${rows.length}</b><span>表示中</span></div></div>`;
+  h+=`<input class="in" id="pq" data-act="pq" placeholder="名前・フリガナ・ID・町名で探す" value="${esc(q)}">
+  <div class="row" style="margin-top:8px"><select class="in" style="flex:1" data-act="pz"><option value="">すべての中学校区</option>${ZONES.map(x=>`<option ${x===z?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div class="seg">${Object.entries(F).map(([k,[l]])=>`<button class="${f===k?'on':''}" data-sub="pf" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const lim=S.sub.pmore?9999:60;
+  h+=rows.length?`<div class="list">${rows.slice(0,lim).map(({r,p})=>{const m=p?p.d.methods[0]:null;const mg=p?mgrBy(p.d.manager):null;
+    return`<div class="li click" data-act="popen" data-rid="${esc(r.id)}"><div class="main"><div class="name">${esc(r.name)} <span class="muted small">${esc(r.id)}</span></div>
+    <div class="muted small">${esc(r.town)}(${esc(zoneOf(r.town))}) → ${esc(m&&destName(m)||'行き先未定')}</div>
+    <div class="muted small">${p?`更新 ${ymd(p.updatedAt)}${admin&&mg?' / '+esc(mg.person)+'('+esc(mg.kind)+')':''}`:'計画なし'}</div></div>
+    <div style="text-align:right">${r.wc?'<span class="chip">車いす</span><br>':''}${!p?'<span class="chip gray">計画なし</span>':isOld(p)?'<span class="chip warn">更新が古い</span>':''}</div></div>`}).join('')}</div>${rows.length>lim?'<button class="btn alt wide" data-act="pmore">すべて表示</button>':''}`:`<div class="empty">該当する人がいません</div>`;
+  return h;
+}
+
+// ---------- 1人の計画(表示)----------
+function dl(rows){rows=rows.filter(x=>x);return`<dl class="pv">${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v===''||v==null||(Array.isArray(v)&&!v.length)?'<span class="muted">—</span>':esc(Array.isArray(v)?v.join('、'):v).replace(/\n/g,'<br>')}</dd>`).join('')}</dl>`}
+function contactTxt(c){return c&&(c.name||c.tel)?[c.live,c.rel&&'続柄 '+c.rel,c.name,c.tel].filter(Boolean).join(' / '):''}
+function planView(rid){
+  const r=resBy(rid);if(!r)return`<div class="empty">この人は名簿にいません</div>`;
+  if(!canSeePlan(rid))return`<div class="card bad" style="margin-top:14px">この人の計画は、担当ではないため見られません。</div>`;
+  const p=planOf(rid);const mode=S.pv.mode;
+  let h=`<button class="btn ghost sm" style="margin-top:14px" data-act="pback">← 一覧に戻る</button>`;
+  h+=`<div class="card hl"><div class="muted small">${esc(r.id)} / ${esc(r.town)}(${esc(zoneOf(r.town))}中学校区)</div><div class="big">${esc(r.name)}</div>
+  ${p?`<div class="muted small">作成 ${jdate(p.d.created)} / 更新 ${ymd(p.updatedAt)}(${esc(p.byName||p.by||'')})第${p.v}版</div>`:'<div class="muted small">計画はまだありません</div>'}
+  <div class="row" style="margin-top:6px">${r.transport!==false?'<span class="chip">移送の対象</span>':'<span class="chip gray">移送の対象外</span>'}${r.wc?'<span class="chip">車いす</span>':''}${p&&isOld(p)?'<span class="chip warn">1年以上更新なし</span>':''}</div></div>`;
+  if(mode==='edit')return h+planForm(rid);
+  if(mode==='hist')return h+planHist(rid);
+  if(mode==='print')return planPrint(rid);
+  h+=`<div class="row two"><button class="btn" data-act="pedit">${p?'編集する':'計画を作る'}</button>${p?'<button class="btn alt" data-act="pmode" data-m="print">印刷用</button>':''}</div>`;
+  if(!p)return h;
+  const d=p.d;const mg=mgrBy(d.manager);
+  h+=`<h2>避難スイッチ</h2><div class="card">${dl([['避難開始のタイミング',d.sw.timing],['その他',d.sw.other]])}</div>`;
+  h+=`<h2>災害情報</h2><div class="card">${dl([['自治会',d.risk.jichikai],['災害リスク',d.risk.risks],['過去の災害',d.risk.past]])}</div>`;
+  h+=`<h2>避難方法</h2>`+d.methods.map((m,i)=>{const empty=!destName(m)&&!m.means&&!m.helper;if(empty&&i<4)return'';
+    return`<div class="card"><h3>避難方法${'①②③④⑤'[i]}${i===0?' <span class="chip">マッチングで使う</span>':''}${i===4?' <span class="muted small">'+M5_LABEL+'</span>':''}</h3>${dl([['避難先',destName(m)],['移送手段',m.means],['避難支援者',m.helper],['持ち出し品',m.items],['避難所での付き添い',m.escort],['補足',m.note]])}</div>`}).join('');
+  h+=`<h2>自宅・本人</h2><div class="card">${dl([['住居の階数',d.home.floors?d.home.floors+'階':''],['寝室の位置',d.home.bedroom],['日常生活レベル',d.home.adl],['フリガナ',d.basic.kana],['生年月日',d.basic.birth?jdate(d.basic.birth)+'('+ageOf(d.basic.birth)+'歳)':''],['性別',d.basic.sex],['住所',`${r.town} ${r.addr||''}`],['連絡先',d.basic.phone],['世帯人数',d.basic.household?d.basic.household+'人':'']])}</div>`;
+  h+=`<h2>支援が必要な理由</h2><div class="card">${dl([['介護度',d.reason.care],['手帳の種類',d.reason.techo],['世帯状況',d.reason.house],['心身の状況',d.reason.body],['支援体制',d.reason.support]])}</div>`;
+  h+=`<h2>避難所での支援</h2><div class="card">${dl([['支援してほしい内容',d.need.want],['必要な福祉用具',d.need.tools],['家族のサポート力',d.need.family]])}</div>`;
+  h+=`<h2>連絡先</h2><div class="card">${dl([['避難意向確認時の連絡先',contactTxt(d.contacts.intent)],['緊急連絡先①',contactTxt(d.contacts.em1)],['緊急連絡先②',contactTxt(d.contacts.em2)],['担当(ケアマネジャー・相談支援専門員)',mg?`${mg.org} ${mg.person}(${mg.kind}) ${mg.tel}`:''],['関係者(その他)',d.relOther],['その他',d.other]])}</div>`;
+  h+=`<button class="btn ghost wide" data-act="pmode" data-m="hist">これまでの版を見る(${(p.hist||[]).length+1}版)</button>`;
+  return h;
+}
+
+// ---------- 編集 ----------
+function pfT(path,label,opt={}){const v=getP(S.draft,path)??'';const id='pf-'+path.replace(/\./g,'-');
+  return`<label class="f" for="${id}">${esc(label)}</label>${opt.area?`<textarea class="in" rows="${opt.rows||3}" id="${id}" data-pf="${path}">${esc(v)}</textarea>`:`<input class="in" id="${id}" data-pf="${path}" ${opt.type?`type="${opt.type}"`:''} ${opt.type==='number'?'inputmode="numeric" min="0"':''} placeholder="${esc(opt.ph||'')}" value="${esc(v)}">`}${opt.note?`<div class="note">${esc(opt.note)}</div>`:''}`}
+function pfS(path,label,opts,blank='選んでください'){const v=getP(S.draft,path)??'';const id='pf-'+path.replace(/\./g,'-');
+  return`<label class="f" for="${id}">${esc(label)}</label><select class="in" id="${id}" data-pf="${path}"><option value="">${esc(blank)}</option>${opts.map(o=>{const[val,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(val)}" ${val===v?'selected':''}>${esc(l)}</option>`}).join('')}</select>`}
+function pfM(path,label,opts){const v=getP(S.draft,path)||[];
+  return`<label class="f">${esc(label)}<span class="muted small" style="font-weight:400">(いくつでも)</span></label><div class="checks one">${opts.map(o=>`<label class="${v.includes(o)?'on':''}"><input type="checkbox" data-pfm="${path}" value="${esc(o)}" ${v.includes(o)?'checked':''}>${esc(o)}</label>`).join('')}</div>`}
+function pfContact(path,label){return`<fieldset class="fs"><legend>${esc(label)}</legend><div class="g2">${pfS(path+'.live','同居/別居',OPT.live,'—')}${pfT(path+'.rel','続柄',{ph:'例: 本人、長男'})}</div>${pfT(path+'.name','名前')}${pfT(path+'.tel','電話',{type:'tel'})}</fieldset>`}
+function planForm(rid){
+  const d=S.draft;const admin=isAdmin();const sh=shelters().map(s=>[s.id,s.name]);
+  let h=`<p class="note">本物の個人情報は入れないでください。選択肢は仮のものです。避難方法①から、移送マッチングの対象かどうかと行き先の避難所を、必要な福祉用具の「車いす」から車いす席を使うかを読み取ります。</p>`;
+  h+=`<div class="card"><h3>本人の情報</h3>${pfT('_name','氏名')}${pfT('basic.kana','フリガナ')}
+    <div class="g2">${pfT('basic.birth','生年月日',{type:'date'})}${pfS('basic.sex','性別',OPT.sex,'—')}</div>
+    <label class="f" for="pf-_town">住所(町名)</label><select class="in" id="pf-_town" data-pf="_town">${townOptions(d._town,'選んでください')}</select>${pfT('_addr','番地など')}
+    ${pfT('basic.phone','連絡先',{type:'tel'})}<div class="g2">${pfT('risk.jichikai','地区/自治会')}${pfT('basic.household','世帯人数',{type:'number'})}</div>
+    ${pfT('created','作成日',{type:'date'})}</div>`;
+  h+=`<div class="card"><h3>避難スイッチ</h3>${pfM('sw.timing','避難開始のタイミング',OPT.timing)}${pfT('sw.other','その他',{ph:'例: 防災無線を聞いて判断してください'})}</div>`;
+  h+=`<div class="card"><h3>災害情報</h3>${pfT('risk.risks','災害リスク',{area:1,ph:'例: ○○川の氾濫による浸水の危険性(浸水想定深 0.5〜3.0m)\n土砂災害警戒区域'})}${pfT('risk.past','過去の災害',{area:1,rows:2})}</div>`;
+  d.methods.forEach((m,i)=>{h+=`<div class="card"><h3>避難方法${'①②③④⑤'[i]}${i===0?' <span class="chip">マッチングで使う</span>':''}</h3>${i===4?`<p class="note">${M5_LABEL}</p>`:i===0?'<p class="note">優先順位のいちばん高い方法です。</p>':''}
+    ${pfS(`methods.${i}.dest`,'避難先(福祉避難所)',sh,'福祉避難所以外(下に記入)')}${isShelterId(m.dest)?'':pfT(`methods.${i}.destText`,'避難先(福祉避難所以外)',{ph:'例: 同居以外の親族の自宅'})}
+    <div class="g2">${pfS(`methods.${i}.means`,'移送手段',OPT.means,'—')}${pfS(`methods.${i}.helper`,'避難支援者',OPT.helper,'—')}</div>
+    ${pfT(`methods.${i}.items`,'持ち出し品',{area:1,rows:2})}${pfT(`methods.${i}.escort`,'避難所での付き添い')}${pfT(`methods.${i}.note`,'補足')}</div>`});
+  h+=`<div class="card"><h3>自宅の情報</h3><div class="g2">${pfT('home.floors','住居の階数',{type:'number'})}${pfT('home.bedroom','寝室の位置',{ph:'例: 1階西側'})}</div>${pfT('home.adl','日常生活レベル',{area:1,rows:2,ph:'例: 杖歩行できるが屋外は不安定なので注意が必要'})}</div>`;
+  h+=`<div class="card"><h3>支援が必要な理由</h3><div class="g2">${pfS('reason.care','介護度',OPT.care,'—')}${pfS('reason.techo','手帳の種類',OPT.techo,'—')}</div>${pfM('reason.house','世帯状況',OPT.house)}${pfM('reason.body','心身の状況',OPT.body)}${pfM('reason.support','支援体制',OPT.support)}</div>`;
+  h+=`<div class="card"><h3>避難所での支援</h3>${pfT('need.want','支援してほしい内容',{area:1,note:'ご本人・ご家族に確認が必要です'})}${pfM('need.tools','必要な福祉用具',OPT.tools)}${pfS('need.family','家族のサポート力',OPT.family,'—')}</div>`;
+  h+=`<div class="card"><h3>連絡先</h3>${pfContact('contacts.intent','避難意向確認時の連絡先')}${pfContact('contacts.em1','緊急連絡先①')}${pfContact('contacts.em2','緊急連絡先②')}
+    ${admin?pfS('manager','担当(ケアマネジャー・相談支援専門員)',managers().map(m=>[m.id,`${m.person}(${m.kind}・${m.org})`]),'未定'):`<label class="f">担当(ケアマネジャー・相談支援専門員)</label><div>${esc((mgrBy(d.manager)||{}).name||'')}</div>`}
+    ${pfT('relOther','関係者(その他)')}${pfT('other','その他',{area:1,rows:2})}</div>`;
+  const dv=derive(d);
+  h+=`<div class="card" style="background:var(--kikyo-l)"><div class="small"><b>保存すると、マッチングでは次のように扱います</b><br>移送の対象: ${dv.transport?'対象':'対象外'} / 行き先: ${esc(dv.shelter?shelterBy(dv.shelter).name:'—')} / 車いす席: ${dv.wc?'使う':'使わない'}</div></div>`;
+  h+=`<div class="row two" style="position:sticky;bottom:70px;background:var(--bg);padding:8px 0"><button class="btn alt" data-act="pcancel">やめる</button><button class="btn" data-act="psave">保存する</button></div>`;
+  return h;
+}
+function startEdit(rid){const r=resBy(rid);const p=planOf(rid);const d=JSON.parse(JSON.stringify(p?p.d:newPlanData()));
+  d._name=r.name;d._town=r.town;d._addr=r.addr||'';S.draft=d;S.pv={rid,mode:'edit'};window.scrollTo(0,0);render(true)}
+async function savePlan(){
+  const {rid}=S.pv;const d=JSON.parse(JSON.stringify(S.draft));const name=d._name,town=d._town,addr=d._addr;delete d._name;delete d._town;delete d._addr;
+  if(!name)return toast('氏名を入れてください');
+  const old=planOf(rid);const now=Date.now();const who=isAdmin()?((R().admins||[ADMIN0]).find(a=>a.id===S.me)||ADMIN0):mgrBy(S.me);
+  if(!isAdmin()&&(!old||old.d.manager!==S.me))return toast('担当ではないため保存できません');
+  const hist=old?[{v:old.v,at:old.updatedAt,by:old.by,byName:old.byName,d:old.d},...(old.hist||[])].slice(0,10):[];
+  const doc={rid,v:old?old.v+1:1,updatedAt:now,by:S.me,byName:who?(who.person||who.name):S.me,d,hist};
+  // 共通名簿(マッチングで使う)にも反映する
+  const r=JSON.parse(JSON.stringify(R()));const x=r.residents.find(a=>a.id===rid);const dv=derive(d);
+  if(x){Object.assign(x,{name,town,addr,wc:dv.wc,transport:dv.transport,shelter:dv.shelter||x.shelter,contact:contactTxt(d.contacts.intent)||x.contact});r.updatedAt=now}
+  S.pv={rid,mode:'view'};S.draft=null;
+  await save('plans/'+rid,doc);if(x)await save('sys/roster',r);toast('保存しました(第'+doc.v+'版)');render(true);
+}
+function planHist(rid){
+  const p=planOf(rid);if(!p)return'';const all=[{v:p.v,at:p.updatedAt,byName:p.byName,d:p.d},...(p.hist||[])];
+  const sel=S.sub.hv?all.find(x=>x.v===+S.sub.hv):null;
+  let h=`<button class="btn ghost sm" data-act="pmode" data-m="view">← 計画に戻る</button><h2>これまでの版</h2><p class="note">更新するたびに前の版を残します(試作では直近10版まで)。</p>`;
+  h+=`<div class="list">${all.map((x,i)=>{const prev=all[i+1];const ch=prev?diffKeys(prev.d,x.d):['作成'];return`<div class="li click" data-sub="hv" data-v="${x.v}"><div class="main"><div class="name">第${x.v}版 ${i===0?'<span class="chip ok">いまの版</span>':''}</div><div class="muted small">${ymd(x.at)} ${hm(x.at)} ${esc(x.byName||'')}</div><div class="muted small">変わったところ: ${esc(ch.join('、')||'なし')}</div></div></div>`}).join('')}</div>`;
+  if(sel)h+=`<div class="card"><h3>第${sel.v}版の避難方法①</h3>${dl([['避難先',destName(sel.d.methods[0])],['移送手段',sel.d.methods[0].means],['避難支援者',sel.d.methods[0].helper],['必要な福祉用具',sel.d.need.tools],['日常生活レベル',sel.d.home.adl]])}</div>`;
+  return h;
+}
+const SEC_LABEL={created:'作成日',sw:'避難スイッチ',risk:'災害情報',methods:'避難方法',home:'自宅の情報',basic:'本人の情報',reason:'支援が必要な理由',need:'避難所での支援',contacts:'連絡先',manager:'担当',relOther:'関係者',other:'その他'};
+function diffKeys(a,b){return Object.keys(SEC_LABEL).filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(k=>SEC_LABEL[k])}
+
+// ---------- 印刷(雛形と同じ並び)----------
+function planPrint(rid){
+  const r=resBy(rid);const p=planOf(rid);if(!p)return'';const d=p.d;const mg=mgrBy(d.manager);const mk=(a)=>esc(Array.isArray(a)?a.map(x=>'●'+x).join(' '):a||'');
+  const meth=(m,i)=>`<div class="pp-h">避難方法${'①②③④⑤'[i]}${i===4?' '+M5_LABEL:''}</div><table class="pp"><tr><th>避難先</th><th>移送手段</th><th>避難支援者</th><th>持ち出し品</th></tr><tr><td>${esc(destName(m))}</td><td>${esc(m.means)}</td><td>${esc(m.helper)}</td><td>${esc(m.items)}</td></tr></table><div class="pp-r">避難所での付き添い: ${esc(m.escort)}　補足: ${esc(m.note)}</div>`;
+  return`<div class="noprint row" style="margin:14px 0"><button class="btn ghost sm" data-act="pmode" data-m="view">← 計画に戻る</button><button class="btn sm" data-act="print">印刷する</button></div>
+  <p class="note noprint">公開ページ(claude.ai)の中では印刷ボタンが効かないことがあります。そのときは index.html を直接開いて印刷してください。</p>
+  <div class="paper"><div class="pp-top"><b>${esc(r.name)}(${esc(d.basic.kana)})さんの【災害時ケアプラン】</b><span>${jdate(d.created)}作成<br>${ymd(p.updatedAt)}更新</span></div>
+  <div class="pp-h">避難スイッチ(避難を始めるタイミングです)</div><div class="pp-r">避難スイッチ: ${esc((d.sw.timing||[]).join('、'))}<br>その他: ${esc(d.sw.other)}</div>
+  <div class="pp-h">災害情報-災害リスク <span style="float:right">${esc(d.risk.jichikai)}</span></div><div class="pp-r">${esc(d.risk.risks).replace(/\n/g,'<br>')}</div>
+  <div class="pp-h">災害情報-過去の災害</div><div class="pp-r">${esc(d.risk.past)}</div>
+  ${d.methods.map(meth).join('')}
+  <div class="pp-h">基礎情報等-自宅情報</div><div class="pp-r">住居の階数 ${esc(d.home.floors)}階　寝室の位置 ${esc(d.home.bedroom)}<br>日常生活レベル: ${esc(d.home.adl)}</div>
+  <div class="pp-h">本人基礎情報</div><div class="pp-r">氏名(フリガナ): ${esc(r.name)}(${esc(d.basic.kana)})<br>生年月日: ${jdate(d.basic.birth)}　性別: ${esc(d.basic.sex)}<br>住所: 京都府福知山市${esc(r.town)} ${esc(r.addr||'')}<br>連絡先: ${esc(d.basic.phone)}<br>お住いの地区/自治会: ${esc(d.risk.jichikai)}　世帯人数: ${esc(d.basic.household)}人</div>
+  <div class="pp-h">避難支援情報-支援が必要な理由</div><div class="pp-r">介護度: ${esc(d.reason.care)}　手帳の種類: ${esc(d.reason.techo)}<br>世帯状況: ${mk(d.reason.house)}<br>心身の状況: ${mk(d.reason.body)}<br>支援体制: ${mk(d.reason.support)}</div>
+  <div class="pp-h">避難所での支援内容ほか</div><div class="pp-r">支援してほしい内容: ${esc(d.need.want)}<br>必要な福祉用具: ${mk(d.need.tools)}<br>ご家族サポート力: ${esc(d.need.family)}</div>
+  <div class="pp-h">連絡先等</div><div class="pp-r">避難意向確認時連絡先情報: ${esc(contactTxt(d.contacts.intent))}<br>緊急連絡先情報①: ${esc(contactTxt(d.contacts.em1))}<br>緊急連絡先情報②: ${esc(contactTxt(d.contacts.em2))}<br>関係者情報(ケアマネージャー・相談支援専門員): ${mg?esc(mg.org+' '+mg.person+' ☎ '+mg.tel):''}<br>関係者情報(その他): ${esc(d.relOther)}<br>その他: ${esc(d.other)}</div>
+  <p class="small" style="margin-top:10px">※ 自治会長・民生児童委員については、各自で確認をお願いします</p>
+  <div class="pp-foot">福知山市役所 地域包括ケア推進課 災害時ケアプラン推進係<br><span class="small">※救急・救助の必要がある場合は、ためらわず(119番)を!</span></div></div>`;
+}
+
+// ---------- サポーターに見せる抜粋 ----------
+function planExcerptT(rid){ // 移送サポーター: 運ぶのに必要な部分だけ
+  const p=planOf(rid);if(!p)return null;const d=p.d;const m=d.methods[0]||{};
+  return[['フリガナ・性別・年齢',[d.basic.kana,d.basic.sex,ageOf(d.basic.birth)!==''?ageOf(d.basic.birth)+'歳':''].filter(Boolean).join(' / ')],
+    ['車いす・福祉用具',(d.need.tools||[]).filter(t=>['車いす','ストレッチャー','歩行器','杖','酸素','吸引器'].includes(t)).join('、')],
+    ['日常生活レベル',d.home.adl],['家の中のどこにいるか',[d.home.floors&&d.home.floors+'階建て',d.home.bedroom&&'寝室は'+d.home.bedroom].filter(Boolean).join('、')],
+    ['持ち出し品',m.items],['補足',m.note],['着く前の電話(避難意向確認時の連絡先)',contactTxt(d.contacts.intent)],['この家の災害リスク',d.risk.risks]].filter(x=>x[1])}
+function planExcerptL(rid){ // 避難生活サポーター: 避難所での支援に要る部分
+  const p=planOf(rid);if(!p)return null;const d=p.d;const m=d.methods[0]||{};
+  return[['フリガナ・性別・年齢',[d.basic.kana,d.basic.sex,ageOf(d.basic.birth)!==''?ageOf(d.basic.birth)+'歳':''].filter(Boolean).join(' / ')],
+    ['日常生活レベル',d.home.adl],['心身の状況',(d.reason.body||[]).join('、')],['支援してほしい内容',d.need.want],['必要な福祉用具',(d.need.tools||[]).join('、')],
+    ['避難所での付き添い',m.escort],['持ち出し品',m.items],['避難意向確認時の連絡先',contactTxt(d.contacts.intent)],['緊急連絡先',[contactTxt(d.contacts.em1),contactTxt(d.contacts.em2)].filter(Boolean).join('\n')]].filter(x=>x[1])}
+function excerptBox(rows,title){if(!rows||!rows.length)return'';return`<details class="plan"><summary>${esc(title)}</summary><dl style="margin:8px 0 0">${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v).replace(/\n/g,'<br>')}</dd>`).join('')}</dl></details>`}
+
+// ---------- ケアマネジャー・相談支援専門員の画面 ----------
+function managerView(m){
+  return head('個別避難計画',m.person+' さん')+`<div class="wrap">${S.pv?planView(S.pv.rid):planList()}</div>`;
+}
+function adminPlans(){return S.pv?planView(S.pv.rid):'<h2>個別避難計画</h2>'+planList()}
+
+// ---------- 架空の計画 ----------
+async function seedPlans(){
+  const rnd=rng(20261215);const pick=a=>a[Math.floor(rnd()*a.length)];const r=JSON.parse(JSON.stringify(R()));r.managers=MGR0;
+  const KANA={青木:'アオキ',石田:'イシダ',上田:'ウエダ',大西:'オオニシ',岡本:'オカモト',川口:'カワグチ',北村:'キタムラ',小林:'コバヤシ',坂本:'サカモト',清水:'シミズ',田中:'タナカ',谷口:'タニグチ',中川:'ナカガワ',西田:'ニシダ',野村:'ノムラ',橋本:'ハシモト',藤井:'フジイ',前田:'マエダ',松本:'マツモト',村上:'ムラカミ',森:'モリ',山口:'ヤマグチ',山本:'ヤマモト',吉田:'ヨシダ',渡辺:'ワタナベ',井上:'イノウエ',木村:'キムラ',中村:'ナカムラ',林:'ハヤシ',福井:'フクイ',
+    久子:'ヒサコ',節子:'セツコ',和子:'カズコ',幸子:'サチコ',洋子:'ヨウコ',一郎:'イチロウ',茂:'シゲル',勇:'イサム',清:'キヨシ',実:'ミノル',進:'ススム',勝:'マサル',正男:'マサオ',博:'ヒロシ',武:'タケシ',隆:'タカシ',健二:'ケンジ',誠:'マコト',修:'オサム',豊:'ユタカ'};
+  const FEM=['ハナ','トメ','キヨ','フミ','ヨシ','ミツ','ハル','チヨ','シズ','カズ','久子','節子','和子','幸子','洋子'];
+  const RISK=['由良川の氾濫による浸水の危険性があります。(浸水想定深: 0.5〜3.0m)','由良川の氾濫による浸水の危険性があります。(浸水想定深: 3.0〜5.0m)','土石流(土砂災害警戒区域)に指定されています。','がけ崩れ(土砂災害警戒区域)に指定されています。','大雨のとき、家の前の道路が冠水しやすいです。'];
+  const ADL=['杖歩行できるが、屋外は不安定なので注意が必要','屋内は伝い歩き。屋外は手引きが必要','歩行器で移動。段差に介助が必要','自分で歩けるが、目が不自由なため手引きが必要','自分で歩けるが、認知症があり声かけが必要'];
+  const WANT=['同性の支援者による介助を希望','夜間のトイレ介助','服薬の声かけ','食事の見守り','筆談での説明','横になれる場所の確保','おむつ交換'];
+  const REL=['長男','長女','次男','次女','甥','姪'];
+  const ITEMS='常備薬・お薬手帳・飲み物・食べ物・タオル・ティッシュ・着替え・上履き(かかとあり)・貴重品 ほか';
+  const now=Date.now();const zm={};ZONES.forEach((z,i)=>zm[z]=i);
+  const docs=r.residents.map((x,i)=>{
+    const [sei,mei0]=x.name.replace('(架空)','').split(' ');const mei=mei0||'';const fem=FEM.includes(mei);
+    const kana=`${KANA[sei]||''} ${KANA[mei]||mei}`.trim();
+    const wc=!!x.wc;const by=1925+Math.floor(rnd()*25);
+    const d=newPlanData();
+    d.created=`${2023+Math.floor(rnd()*3)}-${String(1+Math.floor(rnd()*12)).padStart(2,'0')}-${String(1+Math.floor(rnd()*28)).padStart(2,'0')}`;
+    d.sw={timing:[OPT.timing[0]],other:'避難のタイミングは防災無線で判断してください。'};
+    const rk=[pick(RISK)];if(rnd()<.35)rk.push(pick(RISK));
+    d.risk={jichikai:`${x.town.replace(/^字/,'')}自治会`,risks:[...new Set(rk)].map(s=>'・'+s).join('\n'),past:rnd()<.3?'・過去の大雨で自宅周辺が浸水したことがあります。(架空)':''};
+    const esc0=(x.plan&&x.plan.escort)||'';
+    d.methods[0]={dest:x.transport!==false?x.shelter:'',destText:x.transport!==false?'':'同居以外の親族の自宅',means:x.transport!==false?'福祉車両':'自家用車',helper:x.transport!==false?'移送サポーター':'家族',items:ITEMS,escort:esc0.includes('同乗')?'家族':'ー',note:(x.plan&&x.plan.notes)||''};
+    if(rnd()<.5)d.methods[1]={dest:'',destText:'同居以外の親族の自宅',means:'自家用車',helper:'家族',items:'常備薬・お薬手帳・タオル・ティッシュ・着替え・貴重品 ほか',escort:'家族',note:''};
+    d.home={floors:String(1+Math.floor(rnd()*2)),bedroom:pick(['1階東側','1階西側','1階南側','2階南側']),adl:wc?'車いすで移動。乗り移りに介助が必要':pick(ADL)};
+    d.basic={kana,birth:`${by}-${String(1+Math.floor(rnd()*12)).padStart(2,'0')}-${String(1+Math.floor(rnd()*28)).padStart(2,'0')}`,sex:fem?'女性':'男性',phone:`0773-00-${String(1000+Math.floor(rnd()*9000))}`,household:String(1+Math.floor(rnd()*3))};
+    const lv=wc?pick(['要介護3','要介護4','要介護5']):pick(['要支援2','要介護1','要介護2','要介護3']);
+    d.reason={care:lv,techo:rnd()<.25?pick(OPT.techo.slice(1)):'なし',house:[d.basic.household==='1'?OPT.house[0]:pick(OPT.house.slice(1))],
+      body:[...new Set([...(['要介護3','要介護4','要介護5'].includes(lv)?['要介護3以上']:[]),...(rnd()<.3?[pick(OPT.body.slice(1))]:[])])],support:[pick(OPT.support)]};
+    const tools=[];if(wc)tools.push('車いす');else if(rnd()<.5)tools.push(pick(['杖','歩行器']));if(rnd()<.5)tools.push('ベッド');if(rnd()<.2)tools.push(pick(['ポータブルトイレ','おむつ','酸素']));
+    const w1=pick(WANT),w2=pick(WANT);d.need={want:w1+(rnd()<.4&&w2!==w1?'、'+w2:''),tools:[...new Set(tools)],family:d.reason.support[0]===OPT.support[0]?'なし':pick(['少しある','ある'])};
+    const tel=(String(x.contact||'').match(/[0-9-]{9,}/)||[''])[0];
+    d.contacts={intent:d.basic.household==='1'?{live:'同居',rel:'本人',name:'本人',tel:d.basic.phone}:{live:'同居',rel:pick(['妻','夫','長男']),name:'(架空)',tel:d.basic.phone},
+      em1:{live:'別居',rel:pick(REL),name:'(架空)',tel:tel||'090-0000-0000'},em2:{live:'',rel:'',name:'',tel:''},other:''};
+    // 担当: 校区ごとにおおむね同じ事業所(相談支援専門員は手帳のある人)
+    d.manager=d.reason.techo!=='なし'?MGR0[7+Math.floor(rnd()*3)].id:MGR0[(zm[zoneOf(x.town)]||0)%7].id;
+    const upd=now-Math.floor(rnd()*700)*864e5;
+    return{rid:x.id,v:1,updatedAt:upd,by:'K001',byName:'包括ケア推進課',d,hist:[]};
+  });
+  r.updatedAt=now;await save('sys/roster',r);
+  for(let i=0;i<docs.length;i+=20)await Promise.all(docs.slice(i,i+20).map(o=>save('plans/'+o.rid,o)));
+  toast(`架空の計画を${docs.length}人分作りました`);
+}
+
+// ===== 操作 =====
+async function startEvent(mode){
+  const now=Date.now();
+  await save('sys/event',{id:'E'+now,mode,status:'active',startedAt:now,adminReplies:{},flags:{},plan:null,matchedAt:null});
+  toast(mode==='drill'?'訓練を始めました':'発動しました');
+}
+async function endEvent(){
+  const e=ev();if(!e)return;
+  if(e.mode==='drill'){const h=S.history&&S.history.items?[...S.history.items]:[];h.push({id:e.id,startedAt:e.startedAt,matchedAt:e.matchedAt||null,allReplied:allRepliedAt(),doneAt:doneAt(),endedAt:Date.now()});await save('sys/history',{items:h.slice(-30)})}
+  await save('sys/event',{...e,status:'ended',endedAt:Date.now()});toast('終了しました');S.tab='home';
+}
+function evCopy(){return JSON.parse(JSON.stringify(ev()))}
+async function doMatch(){
+  const e=evCopy();const now=Date.now();e.plan=runMatching(now);delete e.ai;delete e.shOv;if(!e.matchedAt)e.matchedAt=now;else e.rematchedAt=now;
+  await save('sys/event',e);toast('マッチングしました');S.tab='plan';render();
+}
+async function setProg(runId,updates){
+  const e=ev();if(!e)return;const cur=S.progress[runId]||{st:{}};const st={...(cur.st||{})};const now=Date.now();
+  Object.entries(updates).forEach(([rid,s])=>{if(s)st[rid]={s,at:now,by:S.me};else delete st[rid]});
+  await save(`ev/${e.id}/progress/${runId}`,{st,updatedAt:now});
+}
+// 不在の人をもう一度迎えに行く: 同じ校区で一番早く空く車の最後に足す
+async function retry(rid){
+  const e=evCopy();const r=resBy(rid);const g=townOf(r.town);const o={sh:shOfE(e,r)};
+  const rs=e.plan.runs.filter(x=>x.zone===g.zone);const pool=rs.length?rs:e.plan.runs;if(!pool.length)return toast('動いている車両がありません');
+  const run=pool.reduce((a,b)=>runEnd(a).t<=runEnd(b).t?a:b);const end=runEnd(run);
+  const res=routeTrips(run,[{id:rid,wc:!!r.wc,g,sh:o.sh}],Math.max(end.t,Date.now()),end.pos);
+  // 前の不在の記録を消して、新しい便として足す
+  e.plan.runs.forEach(x=>x.trips=x.trips.map(tr=>({picks:tr.picks.filter(p=>p.rid!==rid),drops:tr.drops.map(d=>({...d,rids:d.rids.filter(i=>i!==rid)})).filter(d=>d.rids.length)})).filter(tr=>tr.picks.length));
+  const tgt=e.plan.runs.find(x=>x.id===run.id);tgt.trips.push(...res.trips);
+  e.flags=e.flags||{};delete e.flags[rid];
+  await save('sys/event',e);
+  const owner=e.plan.runs.find(x=>(S.progress[x.id]&&S.progress[x.id].st&&S.progress[x.id].st[rid]));if(owner)await setProg(owner.id,{[rid]:''});
+  toast(`${run.id}がもう一度迎えに行きます`);
+}
+async function closeRes(rid){const e=evCopy();e.flags=e.flags||{};e.flags[rid]={action:'done',at:Date.now()};
+  if(e.plan){const u=e.plan.unassigned.find(x=>x.rid===rid);if(u){e.plan.unassigned=e.plan.unassigned.filter(x=>x.rid!==rid);e.plan.closed=[...(e.plan.closed||[]),rid]}}
+  await save('sys/event',e);toast('対応済みにしました')}
+// 別の車両に移す: 動いていない便だけを組み直す
+function rebuildRun(e,run,add,remove){
+  const touched=(tr)=>tr.picks.some(p=>progOf(run,p.rid));
+  {
+    const keep=[],free=[];run.trips.forEach(tr=>(touched(tr)?keep:free).push(tr));
+    let ids=free.flatMap(tr=>tr.picks.map(p=>p.rid)).filter(i=>i!==remove);if(add)ids.push(add);
+    const last=keep.length?keep[keep.length-1]:null;const t0=last?last.drops[last.drops.length-1].t+(+settings().unload)*60000:run.start;const p0=last?shelterBy(last.drops[last.drops.length-1].shid):townOf(facBy(run.fid).town);
+    const ppl=ids.map(i=>{const r=resBy(i);return{id:i,wc:!!r.wc,g:townOf(r.town),sh:shOfE(e,r)}}).filter(p=>p.g&&p.sh);
+    run.trips=[...keep,...routeTrips(run,ppl,t0,p0).trips];
+  }
+}
+async function moveRes(rid,from,to){
+  const e=evCopy();const runs=e.plan.runs;const A=runs.find(x=>x.id===from),B=runs.find(x=>x.id===to);if(!A||!B)return;
+  rebuildRun(e,A,null,rid);rebuildRun(e,B,rid,null);
+  await save('sys/event',e);toast(`${to}に移しました`);
+}
+async function autoReply(){
+  const e=evCopy();const rnd=rng(Date.now()%100000);const now=Date.now();let n=0;
+  supporters().forEach(s=>{if(replyOf(s.id))return;e.adminReplies[s.id]={a:rnd()<.7?'y':'n',via:'auto',at:now};n++});
+  await save('sys/event',e);toast(`${n}人に返事をさせました`);
+}
+async function advance(){
+  const e=ev();let n=0;
+  for(const run of e.plan.runs){
+    const up={};
+    outer:for(const tr of run.trips){
+      for(const pk of tr.picks){if(!progOf(run,pk.rid)){up[pk.rid]='picked';break outer}}
+      const onb=tr.picks.filter(pk=>{const p=progOf(run,pk.rid);return p&&p.s==='picked'});if(onb.length){onb.forEach(pk=>up[pk.rid]='delivered');break}
+    }
+    if(Object.keys(up).length){await setProg(run.id,up);n++}
+  }
+  toast(n?`${n}台を進めました`:'進める便がありません');
+}
+
+// ===== AIによる見直し =====
+// 名前・フリガナ・番地・電話番号は送らない。人は記号(P01、S01)に置き換え、記号を名前に戻すのはこのブラウザの中だけ。
+const AI_MODEL='claude-opus-5-5';
+let SAMPLE; // claude.ai のリンクで開いたときに使える「Claudeに聞く」(キー不要)。undefined=調べ中、null=使えない
+async function aiInit(){
+  if(!(window.claude&&typeof window.claude.use==='function')){SAMPLE=null;render();return}
+  try{SAMPLE=await Promise.race([window.claude.use('sample'),new Promise(r=>setTimeout(()=>r(null),9000))])}catch(e){SAMPLE=null}
+  render();
+}
+function aiKey(){return localStorage.getItem('hm2-ai-key')||''}
+function aiReady(){return!!SAMPLE||!!aiKey()}
+// 架空の名簿は名前から性別を補う(登録がないとき)
+const SUP_F=['美咲','彩','由美','恵','真由美','香織','智子'];
+function sexOf(s){if(!s)return'';if(s.sex)return s.sex;if(!/架空/.test(s.name||''))return'';const m=String(s.name).replace('(架空)','').split(' ')[1]||'';return SUP_F.includes(m)?'女性':m?'男性':''}
+function ageBand(b){const a=ageOf(b);return a===''?'':Math.floor(a/10)*10+'代'}
+const r2=x=>Math.round(x*100)/100;
+const ST_JA={plan:'迎え待ち',picked:'乗車中',delivered:'届けた',absent:'不在'};
+
+// 送る内容を作る。戻り値の data がAIへ送るもの、map が記号→ID(このブラウザと名簿の中だけで使う)
+function aiBuild(e){
+  const P=e.plan;const pc=new Map(),sc=new Map();
+  const code=(m,p,id)=>{if(!m.has(id))m.set(id,p+String(m.size+1).padStart(2,'0'));return m.get(id)};
+  P.runs.forEach(r=>{r.crew.forEach(s=>code(sc,'S',s));r.trips.forEach(tr=>tr.picks.forEach(pk=>code(pc,'P',pk.rid)))});
+  P.unassigned.forEach(u=>{if(u.rid&&resBy(u.rid))code(pc,'P',u.rid)});
+  P.waiting.forEach(w=>code(sc,'S',w.sid));
+  // 自由記入の欄から消す文字(名前・フリガナ・番地・電話・連絡先)
+  const sec=[];const add=(v,c)=>{v=String(v||'').replace('(架空)','').trim();if(v.length>=2)sec.push([v,c])};
+  const nm=(v,c)=>{add(v,c);add(String(v||'').replace('(架空)','').replace(/\s/g,''),c)};
+  pc.forEach((c,rid)=>{const r=resBy(rid)||{};nm(r.name,c);add(r.addr,'(番地)');add(r.contact,'(連絡先)');const p=planOf(rid);
+    if(p){const d=p.d;nm(d.basic.kana,c);add(d.basic.phone,'(電話)');['intent','em1','em2'].forEach(k=>{const x=d.contacts[k]||{};add(x.name,'(連絡先)');add(x.tel,'(電話)')})}});
+  sc.forEach((c,sid)=>{const s=supBy(sid)||{};nm(s.name,c);add(s.phone,'(電話)');add(s.line,'(LINE)');add(s.email,'(メール)')});
+  managers().forEach(m=>nm(m.person,'(担当者)'));
+  sec.sort((a,b)=>b[0].length-a[0].length);
+  // 名字だけ(「青木さん」など)も消す。名簿にある全員の名字が対象
+  const sei=[...new Set([...R().residents,...R().supporters,...managers()].map(o=>String(o.person||o.name||'').replace('(架空)','').trim().split(/\s/)[0]).filter(Boolean))].sort((a,b)=>b.length-a.length);
+  const seiRe=sei.length?new RegExp('('+sei.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(さん|様|さま|氏|君|くん|ちゃん)','g'):null;
+  const red=t=>{let x=String(t||'');sec.forEach(([k,c])=>{x=x.split(k).join(c)});if(seiRe)x=x.replace(seiRe,'(名前)$2');
+    return x.replace(/0\d{1,4}-?\d{1,4}-?\d{3,4}/g,'(電話)').replace(/[0-9０-９]+番地[0-9０-９-]*/g,'(番地)').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'(メール)')};
+  const st=rid=>{const run=P.runs.find(r=>r.trips.some(tr=>tr.picks.some(p=>p.rid===rid)));const pr=run&&progOf(run,rid);return pr?pr.s:'plan'};
+  const person=(rid,c)=>{const r=resBy(rid)||{};const g=townOf(r.town);const p=planOf(rid);const d=p&&p.d;const m=d&&(d.methods[0]||{});
+    return{記号:c,校区:g?g.zone:'',町名:String(r.town||'').replace(/^(大字|字)/,''),位置:g?[r2(g.lat),r2(g.lon)]:null,車いす:!!r.wc,状態:ST_JA[st(rid)]||'',
+      行き先:shOfE(e,r)?shOfE(e,r).id:'',
+      ...(d?{性別:d.basic.sex,年代:ageBand(d.basic.birth),介護度:d.reason.care,心身の状況:d.reason.body,福祉用具:d.need.tools,日常生活:red(d.home.adl),
+        支援してほしいこと:red(d.need.want),移送の補足:red(m.note),付き添い:red(m.escort),家の災害リスク:red(d.risk.risks)}
+        :{必要な配慮:red(r.plan&&r.plan.care),気をつけること:red(r.plan&&r.plan.notes),付き添い:red(r.plan&&r.plan.escort)})}};
+  const sup=(sid,c)=>{const s=supBy(sid)||{};const g=posOf(s,replyOf(sid));return{記号:c,性別:sexOf(s)||'未登録',訪問できる校区:s.zones||[],いまいる校区:g?g.zone:''}};
+  const data={
+    状況メモ:red(e.aiMemo||''),
+    福祉避難所:shelters().map(h=>({id:h.id,名前:h.name,開設:h.open!==false,位置:[r2(h.lat),r2(h.lon)]})),
+    車両:P.runs.map(r=>{const f=facBy(r.fid)||{};return{id:r.id,担当校区:r.zone,応援:r.borrowed?r.home+'から':'',福祉施設:{id:f.id,町名:String(f.town||'').replace(/^(大字|字)/,'')},
+      車いす席:+r.wc||0,一般席_サポーターを除く:Math.max(0,(+r.gen||0)-2),サポーター:r.crew.map(s=>sc.get(s)),
+      便:r.trips.map(tr=>({迎え:tr.picks.map(pk=>({人:pc.get(pk.rid),時刻:hm(pk.t)})),降ろす:tr.drops.map(dd=>({避難所:dd.shid,人:dd.rids.map(i=>pc.get(i)),時刻:hm(dd.t)}))}))}}),
+    要支援者:[...pc].map(([rid,c])=>person(rid,c)),
+    サポーター:[...sc].map(([sid,c])=>sup(sid,c)),
+    迎えが決まっていない人:P.unassigned.filter(u=>pc.has(u.rid)).map(u=>({人:pc.get(u.rid),理由:u.why})),
+    待機のサポーター:P.waiting.map(w=>({サポーター:sc.get(w.sid),理由:w.why}))
+  };
+  const map={};pc.forEach((c,id)=>map[c]=id);sc.forEach((c,id)=>map[c]=id);
+  return{data,map};
+}
+const AI_SCHEMA={type:'object',additionalProperties:false,required:['summary','changes','cautions'],properties:{
+  summary:{type:'string'},
+  changes:{type:'array',items:{type:'object',additionalProperties:false,required:['kind','person','to_run','run_a','sup_a','run_b','sup_b','shelter','reason'],properties:{
+    kind:{type:'string',enum:['move','swap_crew','shelter']},person:{type:'string'},to_run:{type:'string'},run_a:{type:'string'},sup_a:{type:'string'},run_b:{type:'string'},sup_b:{type:'string'},shelter:{type:'string'},reason:{type:'string'}}}},
+  cautions:{type:'array',items:{type:'object',additionalProperties:false,required:['target','text'],properties:{target:{type:'string'},text:{type:'string'}}}}}};
+const AI_SYSTEM=`あなたは京都府福知山市の包括ケア推進課を手伝い、災害時に要支援者を福祉車両で福祉避難所へ運ぶ配車案を見直します。
+配車案は、決まったルール(中学校区ごとに、移送サポーター2人1組に福祉車両を割り当て、近い人から迎える)で作ったものです。名前・住所・電話は記号に置き換えてあります。人は記号(要支援者はP01、サポーターはS01など)、車両はR1など、避難所はH01などのidで書いてください。
+ルールでは考えにくい事情を考えて、必要な変更だけを提案してください。たとえば:
+- 状況メモにある通行止め・冠水・危ない場所(通れない道の先にいる人、その道を通る便)
+- 本人の希望(同性の支援者による介助など)と、組んでいるサポーターの性別
+- 医療的ケア(酸素・吸引器など)や体の状態から、早く迎えるべき人、同じ車にしないほうがよい組み合わせ
+- 家の災害リスクが高い人(浸水が深い、土砂災害警戒区域)を先に迎えるべきか
+使える変更は次の3つだけです。使わない項目は空文字にしてください。
+- move: まだ迎えに行っていない(状態が「迎え待ち」の)人 person を、別の車両 to_run に移す。迎えが決まっていない人を車両に入れるのにも使える。車いすの人は車いす席がある車両にだけ移せる。
+- swap_crew: 車両 run_a のサポーター sup_a と、車両 run_b のサポーター sup_b を入れ替える(どちらの車両もまだ誰も乗せていないとき)。
+- shelter: person の行き先を、開設している福祉避難所 shelter(id)に変える。
+変更では解決できないこと(電話で確かめること、出発前にサポーターへ伝えること、道を変えることなど)は cautions に書いてください。target には関係する記号やidを書きます。
+変更は本当に必要なものだけにし、多くても10件にしてください。要らなければ changes は空でかまいません。
+summary・reason・text は市の職員が読むので、やさしい日本語で1〜2文にしてください。データから分からず推測したことは「推測」と書いてください。
+答えはJSONだけで、形は {"summary": "...", "changes": [{"kind","person","to_run","run_a","sup_a","run_b","sup_b","shelter","reason"}], "cautions": [{"target","text"}]} です。`;
+function aiParse(t){t=String(t||'').trim().replace(/^```(?:json)?\s*/,'').replace(/```\s*$/,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');return JSON.parse(i>=0?t.slice(i,j+1):t)}
+async function aiCall(data){
+  const body=JSON.stringify(data);
+  if(SAMPLE){ // claude.ai のリンク版: 見る人のClaudeで答える(キー不要)
+    const res=await SAMPLE(AI_SYSTEM+'\n\n--- 配車案(JSON) ---\n'+body,{modelTier:'complex',cache:false});
+    return{out:aiParse(res.text),via:'Claude(claude.ai)'};
+  }
+  const key=aiKey();if(!key)throw new Error('APIキーが入っていません');
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21',
+      'anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:AI_MODEL,max_tokens:16000,system:AI_SYSTEM,fallbacks:'default',
+      output_config:{effort:'medium',format:{type:'json_schema',schema:AI_SCHEMA}},
+      messages:[{role:'user',content:'--- 配車案(JSON) ---\n'+body}]})});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok){const m=j&&j.error&&j.error.message||('HTTP '+r.status);throw new Error(r.status===401?'APIキーが正しくないようです':r.status===429?'混み合っています。少し待ってからもう一度押してください':m)}
+  if(j.stop_reason==='refusal')throw new Error('AIが答えを控えました。状況メモを見直してください');
+  if(j.stop_reason==='max_tokens')throw new Error('答えが長すぎて途中で切れました。もう一度押してください');
+  const txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+  return{out:aiParse(txt),via:j.model||AI_MODEL};
+}
+async function aiRun(){
+  const e=ev();if(!e||!e.plan)return;if(S.aiBusy)return;
+  const {data,map}=aiBuild(e);S.aiBusy=true;S.aiErr='';render(true);
+  try{
+    const {out,via}=await aiCall(data);
+    const ok=['move','swap_crew','shelter'];
+    const changes=(Array.isArray(out.changes)?out.changes:[]).filter(c=>c&&ok.includes(c.kind)).slice(0,15).map(c=>({kind:c.kind,person:c.person||'',to_run:c.to_run||'',run_a:c.run_a||'',sup_a:c.sup_a||'',run_b:c.run_b||'',sup_b:c.sup_b||'',shelter:c.shelter||'',reason:String(c.reason||''),status:'new'}));
+    const cautions=(Array.isArray(out.cautions)?out.cautions:[]).slice(0,20).map(c=>({target:String(c&&c.target||''),text:String(c&&c.text||'')}));
+    const ee=evCopy();ee.ai={at:Date.now(),by:S.me,via,planAt:ee.plan.at,summary:String(out.summary||''),changes,cautions,map};
+    await save('sys/event',ee);toast('AIの見直しが届きました');
+  }catch(err){console.error(err);S.aiErr=err&&err.code==='not_granted'?'Claudeに聞くことが許可されませんでした':err&&err.code==='rate_limited'?'混み合っています。少し待ってからもう一度押してください':(err&&err.message)||'うまくいきませんでした'}
+  S.aiBusy=false;render(true);
+}
+// 記号を名前に戻す(表示だけ。保存もAIへの送信もしない)
+function aiName(e,c){const m=e.ai&&e.ai.map||{};const id=m[c];if(!id)return c;const o=c[0]==='P'?resBy(id):supBy(id);return o?String(o.name).replace('(架空)','')+'さん':c}
+function aiText(e,t){return esc(String(t||'').replace(/\b([PS]\d{2,3})\b(さん)?/g,(x,c)=>aiName(e,c)).replace(/\b(H\d{2})\b/g,x=>(shelterBy(x)||{}).name||x))}
+function aiLabel(e,c){
+  if(c.kind==='move'){const run=e.plan.runs.find(r=>r.trips.some(tr=>tr.picks.some(p=>p.rid===(e.ai.map||{})[c.person])));return`${aiText(e,c.person)}を ${run?esc(run.id)+' から ':''}${esc(c.to_run)} に移す`}
+  if(c.kind==='swap_crew')return`${esc(c.run_a)} の${aiText(e,c.sup_a)}と、${esc(c.run_b)} の${aiText(e,c.sup_b)}を入れ替える`;
+  return`${aiText(e,c.person)}の行き先を ${esc((shelterBy(c.shelter)||{}).name||c.shelter)} にする`;
+}
+const started=run=>run.trips.some(tr=>tr.picks.some(p=>progOf(run,p.rid)));
+function aiDo(e,c){
+  const M=e.ai.map||{};const runs=e.plan.runs;const runOf=rid=>runs.find(r=>r.trips.some(tr=>tr.picks.some(p=>p.rid===rid)));
+  if(c.kind==='move'){
+    const rid=M[c.person];const r=rid&&resBy(rid);const to=runs.find(x=>x.id===c.to_run);if(!r)return'人が見つかりません';if(!to)return'車両が見つかりません';
+    const from=runOf(rid);if(from&&from.id===to.id)return'すでにその車両です';if(from&&progOf(from,rid))return'もう迎えに行っています';
+    if(r.wc&&!(+to.wc>0))return'この車両には車いす席がありません';if(!townOf(r.town)||!shOfE(e,r))return'住所か行き先が分かりません';
+    if(from)rebuildRun(e,from,null,rid);rebuildRun(e,to,rid,null);
+    e.plan.unassigned=e.plan.unassigned.filter(u=>u.rid!==rid);return'';
+  }
+  if(c.kind==='swap_crew'){
+    const A=runs.find(x=>x.id===c.run_a),B=runs.find(x=>x.id===c.run_b);const a=M[c.sup_a],b=M[c.sup_b];
+    if(!A||!B||!a||!b)return'車両かサポーターが見つかりません';if(A===B)return'同じ車両です';if(!A.crew.includes(a)||!B.crew.includes(b))return'いまの組み合わせと合いません';
+    if(started(A)||started(B))return'もう動いている車両です';
+    A.crew=A.crew.map(x=>x===a?b:x);B.crew=B.crew.map(x=>x===b?a:x);return'';
+  }
+  if(c.kind==='shelter'){
+    const rid=M[c.person];const r=rid&&resBy(rid);const sh=shelterBy(c.shelter);if(!r)return'人が見つかりません';if(!sh)return'避難所が見つかりません';if(sh.open===false)return'その避難所は開設していません';
+    const run=runOf(rid);if(run&&progOf(run,rid))return'もう車に乗っています';
+    e.shOv={...(e.shOv||{}),[rid]:sh.id};if(run)rebuildRun(e,run,null,null);return'';
+  }
+  return'この提案は反映できません';
+}
+async function aiApply(idx){
+  const e=evCopy();if(!e.ai)return;let ok=0,ng=0;
+  (idx||e.ai.changes.map((_,i)=>i)).forEach(i=>{const c=e.ai.changes[i];if(!c||c.status!=='new')return;const err=aiDo(e,c);if(err){c.status='error';c.err=err;ng++}else{c.status='done';ok++}});
+  await save('sys/event',e);toast(ng?`${ok}件を反映、${ng}件はできませんでした`:`${ok}件を反映しました`);
+}
+function aiPanel(e){
+  const via=SAMPLE?'claude':SAMPLE===null?'key':'wait';
+  let h=`<div class="card" style="margin-top:12px"><h3>AIに配車案を見直してもらう</h3>
+  <p class="note" style="margin-top:0">ルールで作った案を、AI(Anthropic社のClaude)が見直して、変えたほうがよい点と理由を返します。採用するかは職員が決めます。<br>名前・フリガナ・番地・電話番号は送りません。人は記号(P01など)に置き換えて送り、名前に戻すのはこの画面の中だけです。送るのは、校区・町名・おおよその位置・性別・年代・体の状態・支援の希望・車両と便の情報です。</p>
+  <label class="f" for="aimemo">いまの状況(通行止め、冠水、危ない場所など)</label>
+  <textarea class="in" id="aimemo" rows="3" data-act="aimemo" placeholder="例: 国道9号の長田野付近が冠水で通れない。由良川の水位が上がっている。">${esc(e.aiMemo||'')}</textarea>
+  <p class="note">名前や電話番号を書いても、送る前に自動で消します。</p>`;
+  if(via==='claude')h+=`<p class="note">このページはClaudeの中で開いているので、APIキーなしで使えます(開いている人のClaudeの利用枠を使います)。初めて押したときに、許可を聞かれます。</p>`;
+  else if(via==='key'){
+    h+=aiKey()?`<div class="row" style="margin:8px 0"><span class="chip ok">この端末にAPIキーが入っています</span><button class="btn ghost sm" data-act="ai-keydel">キーを消す</button></div>`
+      :`<label class="f" for="aikey">AnthropicのAPIキー(この端末だけに保存)</label><div class="row"><input class="in" id="aikey" type="password" autocomplete="off" placeholder="sk-ant-..." style="flex:1"><button class="btn sm" data-act="ai-key">保存</button></div>
+      <p class="note">キーはこの端末のブラウザにだけ保存し、AnthropicのAPIにだけ送ります。ページには入れないので、ほかの人には見えません。使った分の料金はキーの持ち主にかかります(1回あたり数十円ほど)。</p>`;
+  }else h+=`<p class="note">AIにつなぐ準備をしています…</p>`;
+  h+=`<button class="btn wide" data-act="ai-run" ${aiReady()&&!S.aiBusy?'':'disabled'}>${S.aiBusy?'見直し中です(1〜2分かかります)…':e.ai?'もう一度見直してもらう':'AIに見直してもらう'}</button>
+  ${S.aiErr?`<p class="note" style="color:var(--bad)">${esc(S.aiErr)}</p>`:''}
+  <button class="btn ghost wide sm" style="margin-top:8px" data-act="ai-prev">${S.sub.aiprev?'送る内容を閉じる':'AIに送る内容を見る'}</button>
+  ${S.sub.aiprev?`<pre style="white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:340px;overflow:auto;background:var(--kikyo-l);padding:8px;border-radius:8px">${esc(JSON.stringify(aiBuild(e).data,null,1))}</pre>`:''}
+  </div>`;
+  const A=e.ai;if(!A)return h;
+  const rest=A.changes.filter(c=>c.status==='new').length;
+  h+=`<h2>AIの見直し(${hm(A.at)})</h2><div class="card"><p style="margin:0">${aiText(e,A.summary)}</p><div class="muted small" style="margin-top:6px">${esc(A.via||'')}${A.planAt!==e.plan.at?' / この後にマッチングをやり直しています':''}</div></div>`;
+  h+=`<h3 style="margin-top:14px">変えたほうがよい点(${A.changes.length}件)</h3>`;
+  if(!A.changes.length)h+=`<div class="empty">変える点はない、という答えでした</div>`;
+  A.changes.forEach((c,i)=>{
+    h+=`<div class="card"><b>${aiLabel(e,c)}</b><p class="small" style="margin:6px 0">${aiText(e,c.reason)}</p>
+    ${c.status==='new'?`<div class="row two"><button class="btn alt sm" data-act="ai-skip" data-i="${i}">見送る</button><button class="btn sm" data-act="ai-apply" data-i="${i}">採用する</button></div>`
+      :`<span class="chip ${c.status==='done'?'ok':c.status==='error'?'bad':'gray'}">${c.status==='done'?'反映しました':c.status==='error'?'反映できませんでした: '+esc(c.err||''):'見送りました'}</span>`}</div>`});
+  if(rest>1)h+=`<button class="btn wide" data-act="ai-all">残りの${rest}件をすべて採用する</button>`;
+  if(A.cautions.length)h+=`<h3 style="margin-top:14px">気をつけること</h3><div class="list">${A.cautions.map(c=>`<div class="li"><div class="main"><div class="small"><b>${aiText(e,c.target)}</b> ${aiText(e,c.text)}</div></div></div>`).join('')}</div>`;
+  h+=`<p class="note">採用すると、まだ迎えに行っていない便だけを組み直します。サポーターの画面もすぐ切り替わります。</p>`;
+  return h;
+}
+
+// ===== イベント =====
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-act],[data-tab],[data-sub]');if(!t)return;
+  if(t.tagName==='SELECT'||(t.tagName==='INPUT'&&t.type==='checkbox'))return;
+  if(t.dataset.tab){S.tab=t.dataset.tab;window.scrollTo(0,0);render(true);return}
+  if(t.dataset.sub){S.sub[t.dataset.sub]=t.dataset.v;render(true);return}
+  const a=t.dataset.act;
+  try{
+  if(a==='pw'){pwSheet();return}
+  if(a==='login'){const id=$('loginId').value.trim().toUpperCase();if(!id)return;
+    const bad=m=>{const e=$('app');e.innerHTML=loginView(m);$('loginId').value=id;$('loginPw').focus()};
+    if(!S.pwReady)return bad('読み込み中です。少し待ってから、もう一度押してください');
+    if(!accountExists(id))return bad('このIDは登録されていません');
+    if(!await pwOk(id,$('loginPw').value))return bad('IDかパスワードが違います');
+    S.me=id;localStorage.setItem('hm2ai-me',id);S.tab='home';render(true);return}
+  if(a==='seedplans'){if(Object.keys(S.plans).length&&!await ask('いまの計画を架空の計画で置き換えますか?'))return;t.disabled=true;await seedPlans();return}
+  if(a==='popen'){S.pv={rid:t.dataset.rid,mode:'view'};S.sub.hv='';window.scrollTo(0,0);render(true);return}
+  if(a==='pback'){S.pv=null;render(true);return}
+  if(a==='pedit'){startEdit(S.pv.rid);return}
+  if(a==='pcancel'){if(!await ask('編集をやめますか?(保存していない変更は消えます)','やめる'))return;S.draft=null;S.pv={...S.pv,mode:'view'};render(true);return}
+  if(a==='psave'){t.disabled=true;await savePlan();return}
+  if(a==='pmode'){S.pv={...S.pv,mode:t.dataset.m};window.scrollTo(0,0);render(true);return}
+  if(a==='print'){window.print();return}
+  if(a==='pmore'){S.sub.pmore=1;render(true);return}
+  if(a==='logout'){S.pv=null;S.draft=null;S.me='';localStorage.removeItem('hm2ai-me');render(true);return}
+  if(a==='seed'){if((R().residents.length||R().supporters.length)&&!await ask('いまの名簿を消して、架空の名簿に置き換えますか?'))return;await save('sys/roster',seed());toast('架空の名簿を作りました');return}
+  if(a==='start'){const m=t.dataset.mode;if(m==='real'&&!await ask('本番として発動しますか?(この試作では実際の連絡は送りません)'))return;await startEvent(m);return}
+  if(a==='end'){const dr=ev()&&ev().mode==='drill';if(!await ask(dr?'訓練を終えますか? 時間の計測を止めて、結果を履歴に残します。':'発動を終えますか? サポーターの画面は平常時に戻ります。',dr?'訓練を終える':'発動を終える'))return;S.tab='home';window.scrollTo(0,0);await endEvent();return}
+  if(a==='match'||a==='rematch'){if(a==='rematch'&&!await ask('マッチングをやり直しますか?'))return;await doMatch();return}
+  if(a==='autoreply'){await autoReply();return}
+  if(a==='advance'){t.disabled=true;await advance();return}
+  if(a==='tel'){const ee=evCopy();ee.adminReplies[t.dataset.sid]={a:t.dataset.a,via:'tel',at:Date.now()};await save('sys/event',ee);toast('入力しました');return}
+  if(a==='ai-run'){await aiRun();return}
+  if(a==='ai-apply'){await aiApply([+t.dataset.i]);return}
+  if(a==='ai-all'){if(!await ask('残りの提案をすべて採用しますか?','すべて採用'))return;await aiApply(null);return}
+  if(a==='ai-skip'){const ee=evCopy();ee.ai.changes[+t.dataset.i].status='skip';await save('sys/event',ee);return}
+  if(a==='ai-prev'){S.sub.aiprev=S.sub.aiprev?'':'1';render(true);return}
+  if(a==='ai-key'){const k=$('aikey').value.trim();if(!/^sk-ant-/.test(k))return toast('APIキーは sk-ant- で始まります');localStorage.setItem('hm2-ai-key',k);toast('この端末に保存しました');render(true);return}
+  if(a==='ai-keydel'){if(!await ask('この端末からAPIキーを消しますか?','消す'))return;localStorage.removeItem('hm2-ai-key');render(true);return}
+  if(a==='retry'){await retry(t.dataset.rid);return}
+  if(a==='close'){await closeRes(t.dataset.rid);return}
+  if(a==='more'){S.sub.more=1;render(true);return}
+  if(a==='edit'){openSheet(t.dataset.kind,t.dataset.id);return}
+  if(a==='sheet-close'){closeSheet();return}
+  if(a==='sheet-save'){await sheetSave(false);return}
+  if(a==='sheet-del'){if(await ask('名簿から消しますか?'))await sheetSave(true);return}
+  if(a==='answer'||a==='reanswer'){const e2=ev();const loc=a==='answer'?$('loc').value:'';const ans=a==='reanswer'?'y':t.dataset.a;
+    await save(`ev/${e2.id}/replies/${S.me}`,{a:ans,via:'self',at:Date.now(),loc});toast('返事を送りました');return}
+  if(a==='prog'){await setProg(t.dataset.run,{[t.dataset.rid]:t.dataset.s});return}
+  if(a==='deliver'){const up={};t.dataset.rids.split(',').forEach(id=>up[id]='delivered');await setProg(t.dataset.run,up);toast('届けました。ありがとうございます');return}
+  if(a==='saveme'){const s=supBy(S.me);const p={phone:$('me-phone').value.trim(),line:$('me-line').value.trim(),email:$('me-mail').value.trim(),home:$('me-home').value,updatedAt:Date.now()};
+    if(s.roles.includes('t'))p.zones=[...document.querySelectorAll('input[name="me-z"]:checked')].map(x=>x.value);
+    if(s.roles.includes('l'))p.shelter=$('me-shel').value;
+    if(s.roles.includes('t')&&!p.zones.length)return toast('訪問できる校区を1つ以上選んでください');
+    await save('profiles/'+S.me,p);toast('保存しました');return}
+  }catch(err){console.error(err)}
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.matches('.checks input'))t.closest('label').classList.toggle('on',t.checked);
+  if(t.dataset.pf&&S.draft){setP(S.draft,t.dataset.pf,t.value);if(t.tagName==='SELECT'){t.blur();render(true)}}
+  if(t.dataset.pfm&&S.draft){const path=t.dataset.pfm;setP(S.draft,path,[...document.querySelectorAll(`input[data-pfm="${path}"]:checked`)].map(x=>x.value));render(true)}
+  if(t.dataset.act==='pz'){S.sub.pz=t.value;t.blur();render(true)}
+  if(t.dataset.act==='maprun'){S.sub.mrun=t.value;S.mapT=0;t.blur();render(true)}
+  if(t.dataset.act==='aimemo'&&ev()){const ee=evCopy();ee.aiMemo=t.value.trim();await save('sys/event',ee);toast('状況を保存しました')}
+  if(t.dataset.act==='zonefilter'){S.sub.zone=t.value;t.blur();render(true)}
+  if(t.dataset.act==='move'&&t.value){if(await ask(`${t.value}に移しますか?`))await moveRes(t.dataset.rid,t.dataset.from,t.value);else t.value=''}
+  if(t.dataset.act==='adj'){const r=JSON.parse(JSON.stringify(R()));const A={...ADJ0,...(r.adj||{})};const z=t.dataset.z,x=t.dataset.x;
+    const set=(a,b,on)=>{const l=new Set(A[a]||[]);on?l.add(b):l.delete(b);A[a]=[...l]};set(z,x,t.checked);set(x,z,t.checked);r.adj=A;await save('sys/roster',r);toast('隣の校区を直しました')}
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.pf&&S.draft&&t.tagName!=='SELECT')setP(S.draft,t.dataset.pf,t.value);
+  if(t.dataset.act==='pq'){S.sub.q=t.value;const pos=t.selectionStart;render(true);const n=$('pq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='loginId'||e.target.id==='loginPw'))document.querySelector('[data-act="login"]').click();if(e.key==='Escape'&&S.sheetOpen)closeSheet()});
+function tick(){const el=$('timer');if(!el)return;if(el.dataset.stop)return;el.textContent=clock(Date.now()-(+el.dataset.from))}
+setInterval(tick,1000);
+
+(async()=>{await Store.init();subscribe();render();aiInit()})();
+</script>
+</body>
+</html>
