@@ -20,7 +20,13 @@ a{color:var(--kikyo)}
 header.top{position:sticky;top:0;z-index:5;background:var(--kikyo);color:#fff;padding:10px 14px calc(10px);display:flex;align-items:center;gap:10px}
 header.top .t{font-weight:700;font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.top .who{font-size:13px;opacity:.9;white-space:nowrap}
-header.top button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+header.top .acct{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;white-space:nowrap;max-width:55vw;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+header.top .acct svg{width:18px;height:18px;flex:none}
+.menu{position:fixed;top:54px;right:10px;z-index:25;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(36,33,58,.18);width:min(300px,calc(100vw - 20px));overflow:hidden}
+.menu .who{padding:14px 16px;background:var(--kikyo-l)}
+.menu .who b{display:block;font-size:16px}
+.menu button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:#fff;padding:14px 16px;font-size:15px;cursor:pointer}
+.menu button:hover{background:var(--kikyo-l)}
 .flower{width:24px;height:24px;flex:none}
 .banner{margin:12px 0 0;padding:10px 14px;border-radius:var(--r);font-weight:700;display:flex;align-items:center;gap:8px}
 .banner.real{background:var(--bad-l);color:var(--bad)}
@@ -472,8 +478,23 @@ function render(force){
 }
 function renderBehind(){S.dirty=true}
 function head(title,who){
-  return`<header class="top">${FLOWER}<div class="t">${esc(title)}</div><div class="who">${esc(who)}</div><button data-act="pw" aria-label="パスワードを変える">鍵</button><button data-act="logout">ログアウト</button></header>`
+  return`<header class="top">${FLOWER}<div class="t">${esc(title)}</div><button class="acct" data-act="acct" aria-haspopup="menu" aria-label="アカウント: ${esc(who)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span>${esc(who)}</span></button></header>`
 }
+function roleName(id){if((R().admins||[ADMIN0]).find(a=>a.id===id)||id===ADMIN0.id)return'管理者(包括ケア推進課)';const s=supBy(id);if(s)return[s.roles.includes('t')&&'移送サポーター',s.roles.includes('l')&&'避難生活サポーター'].filter(Boolean).join('・');if(mgrBy(id))return'ケアマネジャー・相談支援専門員';return''}
+function acctMenu(){
+  if($('acctMenu')){$('acctMenu').remove();return}
+  const a=(R().admins||[ADMIN0]).find(x=>x.id===S.me)||(S.me===ADMIN0.id?ADMIN0:null);const s=supBy(S.me),m=mgrBy(S.me);
+  const name=a?a.name:s?s.name:m?(m.person||m.name):'';
+  const d=document.createElement('div');d.className='menu';d.id='acctMenu';d.setAttribute('role','menu');
+  d.innerHTML=`<div class="who"><b>${esc(name)}</b><span class="small muted">ID ${esc(S.me)}${roleName(S.me)?' ・ '+esc(roleName(S.me)):''}</span></div>
+  ${s?`<button role="menuitem" data-m="me">登録内容を見る・直す</button>`:''}<button role="menuitem" data-m="pw">パスワードを変える</button><button role="menuitem" data-m="logout">ログアウト</button>`;
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;e.stopPropagation();d.remove();
+    if(b.dataset.m==='pw')pwSheet();
+    else if(b.dataset.m==='me'){S.tab='me';window.scrollTo(0,0);render(true)}
+    else{const x=document.createElement('button');x.dataset.act='logout';x.hidden=true;document.body.appendChild(x);x.click();x.remove()}});
+  document.body.appendChild(d);d.querySelector('[data-m]').focus();
+}
+document.addEventListener('click',e=>{const m=$('acctMenu');if(m&&!m.contains(e.target)&&!e.target.closest('[data-act="acct"]'))m.remove()},true);
 function modeBanner(admin){
   const e=ev();
   if(!e)return`<div class="banner calm">平常時</div>`;
@@ -493,7 +514,7 @@ function loginView(err){
     ${err?`<p style="color:var(--bad);margin:8px 0 0;font-size:14px">${esc(err)}</p>`:''}
     <button class="btn wide" style="margin-top:12px" data-act="login">はじめる</button>
   </div>
-  <p class="note">パスワードの初期値は <b>1234</b> です。入ったあと、右上の「鍵」から変えられます。訓練用のID: 管理画面は <b>K001</b>、移送サポーターは <b>T001〜T050</b>、避難生活サポーターは <b>L001〜L040</b>、ケアマネジャー・相談支援専門員は <b>C001〜C010</b>(架空データを作ったあと)。</p>
+  <p class="note">パスワードの初期値は <b>1234</b> です。入ったあと、右上の名前を押すと変えられます。訓練用のID: 管理画面は <b>K001</b>、移送サポーターは <b>T001〜T050</b>、避難生活サポーターは <b>L001〜L040</b>、ケアマネジャー・相談支援専門員は <b>C001〜C010</b>(架空データを作ったあと)。</p>
   <p class="note">${st} 本物の個人情報は入れないでください。</p>
   </div>`;
 }
@@ -1325,7 +1346,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.sub){S.sub[t.dataset.sub]=t.dataset.v;render(true);return}
   const a=t.dataset.act;
   try{
-  if(a==='pw'){pwSheet();return}
+  if(a==='acct'){acctMenu();return}
   if(a==='login'){const id=$('loginId').value.trim().toUpperCase();if(!id)return;
     const bad=m=>{const e=$('app');e.innerHTML=loginView(m);$('loginId').value=id;$('loginPw').focus()};
     if(!S.pwReady)return bad('読み込み中です。少し待ってから、もう一度押してください');
